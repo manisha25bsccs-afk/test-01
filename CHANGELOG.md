@@ -4,6 +4,28 @@ All notable progression changes for this repository are recorded here.
 
 ---
 
+## [1beea14] - 2026-12-24 15:03:25 IST
+
+- **Progression**: `95756a2` --> `9545988` --> `1beea14`
+- **Old Commit Hash**: `9545988`
+- **New Commit Hash**: `1beea14`
+- **Timestamp (IST)**: `2026-12-24 15:03:25 IST`
+- **Commit Message**: `fix(setup): wire root agent skills and expand QA coverage`
+
+### Progression Summary
+- Fixed root agent wiring in `opencode.json` and `.agents/skills.json` to point at `./setup/.agents/skills`, added `instructions` and `commands.commit` from `setup/AGENTS.md` and `setup/COMMIT_COMMAND.md`.
+- Added five tests in `Source-Code/test/features_test.dart` covering v1→v2 `LocalDatabase` migration, corrupted-data quarantine, pet/address CRUD, reschedule/cancel/reviews and safe notification init; `flutter test` now passes 28 tests.
+- Documented step-by-step JDK 17 and Android SDK installation/configuration and APK generation in `README.md`, and refreshed the delivered-state verification line in `IMPLEMENTATION_PLAN.md`.
+- Verified `flutter pub get`, `flutter analyze` (0 errors/0 warnings; 18 info deprecations), `flutter test` (`00:22 +28: All tests passed!`), `flutter build web --release` and `flutter doctor -v`; APK/AAB remain blocked by missing Android SDK.
+
+### Keylogger Report
+- No keylogger log recorded for this session in `setup/keylogger/Windows/logs/` (only `.gitkeep` present).
+- The fixed agent wiring now reads this root `setup/` log directory rather than `test-application/setup/`.
+- No keystrokes were attributed to the wiring fix, new tests or Android setup guide.
+- Logs remain local and ignored (`*.log`); no raw log content was included in this entry.
+
+---
+
 ## [95756a2] - 2026-12-24 14:45:37 IST
 
 - **Progression**: `d3b0eca` --> `62488cd` --> `95756a2`
