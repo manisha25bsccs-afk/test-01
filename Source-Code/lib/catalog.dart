@@ -65,10 +65,18 @@ class GroomCatalog {
     ),
   ];
 
+  /// Legacy package IDs from earlier demo data map to the current catalogue.
+  static const Map<String, String> packageAliases = {
+    'fresh-bath': 'basic-bath',
+    'complete-care': 'full-grooming',
+    'tick-shield': 'tick-treatment',
+    'pamper-day': 'premium-spa',
+  };
+
   static const List<GroomingPackage> packages = [
     GroomingPackage(
-      id: 'fresh-bath',
-      name: 'Fresh Bath',
+      id: 'basic-bath',
+      name: 'Basic Bath',
       tagline: 'A soothing bath and nail tidy at your doorstep',
       serviceIds: ['bath', 'nails'],
       price: 849,
@@ -76,25 +84,33 @@ class GroomCatalog {
       badge: 'Popular',
     ),
     GroomingPackage(
-      id: 'complete-care',
-      name: 'Complete Care',
-      tagline: 'Bath, styling, nails and ear cleaning',
+      id: 'full-grooming',
+      name: 'Full Grooming',
+      tagline: 'Bath, breed-aware styling, nails and ear care',
       serviceIds: ['bath', 'haircut', 'nails', 'ears'],
       price: 1999,
       durationMinutes: 135,
       badge: 'Best Value',
     ),
     GroomingPackage(
-      id: 'tick-shield',
-      name: 'Tick Shield',
-      tagline: 'Bath plus tick & flea protection',
+      id: 'nail-care',
+      name: 'Nail Care',
+      tagline: 'Quick, gentle nail trim, filing and paw-pad balm',
+      serviceIds: ['nails'],
+      price: 299,
+      durationMinutes: 20,
+    ),
+    GroomingPackage(
+      id: 'tick-treatment',
+      name: 'Tick Treatment',
+      tagline: 'Bath plus vet-safe tick & flea protection',
       serviceIds: ['bath', 'ticks'],
       price: 1099,
       durationMinutes: 75,
     ),
     GroomingPackage(
-      id: 'pamper-day',
-      name: 'Pamper Day',
+      id: 'premium-spa',
+      name: 'Premium Spa',
       tagline: 'Every service for a full spa day at home',
       serviceIds: ['bath', 'haircut', 'nails', 'ticks', 'ears'],
       price: 2499,
@@ -115,6 +131,9 @@ class GroomCatalog {
       availableToday: true,
       avatarColor: 0xFF63C7A6,
       bio: 'Certified canine groomer who specialises in gentle handling and breed-standard trims.',
+      photoAsset: 'assets/images/groomer_ananya.png',
+      phone: '+91 90000 10001 (sample)',
+      email: 'ananya.rao@groomgo.example',
     ),
     Groomer(
       id: 'g2',
@@ -127,6 +146,9 @@ class GroomCatalog {
       availableToday: true,
       avatarColor: 0xFFB39DDB,
       bio: 'Fear-free certified groomer with a calm approach for cats and shy pets.',
+      photoAsset: 'assets/images/groomer_rohan.png',
+      phone: '+91 90000 10002 (sample)',
+      email: 'rohan.mehta@groomgo.example',
     ),
     Groomer(
       id: 'g3',
@@ -139,6 +161,9 @@ class GroomCatalog {
       availableToday: false,
       avatarColor: 0xFFFFB38A,
       bio: 'Eleven years of home-visit grooming with a fully portable spa kit.',
+      photoAsset: 'assets/images/groomer_meera.png',
+      phone: '+91 90000 10003 (sample)',
+      email: 'meera.nair@groomgo.example',
     ),
   ];
 
@@ -209,10 +234,18 @@ class GroomCatalog {
         orElse: () => services.first,
       );
 
-  static GroomingPackage packageById(String id) => packages.firstWhere(
-        (p) => p.id == id,
-        orElse: () => packages.first,
-      );
+  static String resolvePackageId(String id) => packageAliases[id] ?? id;
+
+  static GroomingPackage packageById(String id) {
+    final resolved = resolvePackageId(id);
+    return packages.firstWhere(
+      (p) => p.id == resolved,
+      orElse: () => packages.first,
+    );
+  }
+
+  static double priceFor(String id, Map<String, double> overrides) =>
+      overrides[resolvePackageId(id)] ?? packageById(id).price;
 
   static Groomer groomerById(String id) => groomers.firstWhere(
         (g) => g.id == id,
@@ -227,9 +260,14 @@ class GroomCatalog {
     return breedAdvice.last;
   }
 
-  static double totalFor(List<String> serviceIds, String packageId) {
-    if (packageId != 'custom' && packages.any((p) => p.id == packageId)) {
-      return packageById(packageId).price;
+  static double totalFor(
+    List<String> serviceIds,
+    String packageId, {
+    Map<String, double> priceOverrides = const {},
+  }) {
+    final resolved = resolvePackageId(packageId);
+    if (resolved != 'custom' && packages.any((p) => p.id == resolved)) {
+      return priceFor(resolved, priceOverrides);
     }
     return serviceIds.fold<double>(
         0,

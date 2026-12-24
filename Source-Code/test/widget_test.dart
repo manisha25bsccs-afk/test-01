@@ -22,16 +22,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('GroomGo'), findsWidgets);
-    expect(find.text('Grooming services'), findsOneWidget);
     expect(find.text('Book a grooming'), findsOneWidget);
+    expect(find.text('Quick actions'), findsOneWidget);
+    expect(find.text('Your pets'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (w) => w is Image && w.image is AssetImage &&
             (w.image as AssetImage).assetName == 'assets/images/groomgo_logo.png',
       ),
-      findsOneWidget,
+      findsWidgets,
     );
+    await tester.scrollUntilVisible(
+      find.text('Grooming services'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Grooming services'), findsOneWidget);
   });
 
   testWidgets('Bottom navigation switches to all five sections',
@@ -42,16 +50,58 @@ void main() {
 
     final destinations = find.byType(NavigationDestination);
     expect(destinations, findsNWidgets(5));
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Home'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Bookings'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('My Pets'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Schedule'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Profile'),
+      ),
+      findsOneWidget,
+    );
 
-    for (var i = 1; i < 5; i++) {
-      await tester.tap(destinations.at(i));
-      await tester.pumpAndSettle();
-    }
+    await tester.tap(destinations.at(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Bookings'), findsWidgets);
+    await tester.tap(destinations.at(2));
+    await tester.pumpAndSettle();
     expect(find.text('My Pets'), findsWidgets);
+    await tester.tap(destinations.at(3));
+    await tester.pumpAndSettle();
+    expect(find.text('Breed recommendations'), findsOneWidget);
+    await tester.tap(destinations.at(4));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
 
     await tester.tap(destinations.at(0));
     await tester.pumpAndSettle();
-    expect(find.text('Grooming services'), findsOneWidget);
+    expect(find.text('Quick actions'), findsOneWidget);
   });
 
   test('Catalog has all required services and packages', () {

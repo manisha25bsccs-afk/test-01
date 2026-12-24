@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'bookings_screen.dart';
 import 'home_screen.dart';
+import 'notification_service.dart';
 import 'onboarding_screen.dart';
 import 'pets_screen.dart';
 import 'profile_screen.dart';
+import 'schedule_screen.dart';
 import 'services_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -12,6 +14,8 @@ import 'widgets.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState();
+  // ignore: discarded_futures
+  NotificationService.instance.init().whenComplete(() => state.checkReminders());
   runApp(GroomGoApp(state: state));
 }
 
@@ -35,7 +39,8 @@ class _GroomGoAppState extends State<GroomGoApp> {
   @override
   void initState() {
     super.initState();
-    widget.state.load();
+    // ignore: discarded_futures
+    widget.state.load().then((_) => widget.state.checkReminders());
   }
 
   @override
@@ -70,12 +75,29 @@ class GroomShell extends StatefulWidget {
 class _GroomShellState extends State<GroomShell> {
   int _index = 0;
   String? _initialBookingPackage;
+  String? _initialGroomerId;
 
   void _goToTab(int index) => setState(() => _index = index);
 
-  void _startBooking(String packageId) {
+  void _startBooking(String packageId, {String? groomerId}) {
     _initialBookingPackage = packageId;
-    setState(() => _index = 2);
+    _initialGroomerId = groomerId;
+    setState(() => _index = 1);
+  }
+
+  void _openServices() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ServicesScreen(
+          state: widget.state,
+          startBooking: _startBooking,
+          onSelectGroomer: (groomerId) {
+            Navigator.of(context).pop();
+            _startBooking('basic-bath', groomerId: groomerId);
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -86,18 +108,30 @@ class _GroomShellState extends State<GroomShell> {
         state: widget.state,
         goToTab: _goToTab,
         startBooking: _startBooking,
-      ),
-      ServicesScreen(
-        state: widget.state,
-        startBooking: _startBooking,
+        openServices: _openServices,
       ),
       BookingsScreen(
         state: widget.state,
         initialPackageId: _initialBookingPackage,
-        onConsumedInitialPackage: () => _initialBookingPackage = null,
+        initialGroomerId: _initialGroomerId,
+        onConsumedInitialPackage: () {
+          _initialBookingPackage = null;
+          _initialGroomerId = null;
+        },
+        openServices: _openServices,
       ),
-      PetsScreen(state: widget.state),
-      ProfileScreen(state: widget.state),
+      PetsScreen(
+        state: widget.state,
+        startBooking: _startBooking,
+      ),
+      ScheduleScreen(
+        state: widget.state,
+        startBooking: _startBooking,
+      ),
+      ProfileScreen(
+        state: widget.state,
+        openServices: _openServices,
+      ),
     ];
 
     return Scaffold(
@@ -138,10 +172,6 @@ class _GroomShellState extends State<GroomShell> {
               selectedIcon: Icon(Icons.home),
               label: 'Home'),
           NavigationDestination(
-              icon: Icon(Icons.spa_outlined),
-              selectedIcon: Icon(Icons.spa),
-              label: 'Services'),
-          NavigationDestination(
               icon: Icon(Icons.calendar_month_outlined),
               selectedIcon: Icon(Icons.calendar_month),
               label: 'Bookings'),
@@ -150,13 +180,17 @@ class _GroomShellState extends State<GroomShell> {
               selectedIcon: Icon(Icons.pets),
               label: 'My Pets'),
           NavigationDestination(
+              icon: Icon(Icons.repeat_outlined),
+              selectedIcon: Icon(Icons.repeat),
+              label: 'Schedule'),
+          NavigationDestination(
               icon: Icon(Icons.person_outline),
               selectedIcon: Icon(Icons.person),
               label: 'Profile'),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _startBooking('fresh-bath'),
+        onPressed: () => _startBooking('basic-bath'),
         backgroundColor: cs.primary,
         foregroundColor: cs.onPrimary,
         icon: const Icon(Icons.calendar_month),

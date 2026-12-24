@@ -1,6 +1,50 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'models.dart';
 import 'theme.dart';
+
+/// Displays a photo stored as an asset reference (`asset:...`) or an
+/// offline base64 data URI (`data:image/...;base64,...`).
+class GroomPhotoImage extends StatelessWidget {
+  final String imageData;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  const GroomPhotoImage({
+    super.key,
+    required this.imageData,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageData.startsWith('asset:')) {
+      return Image.asset(
+        imageData.substring('asset:'.length),
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+      );
+    }
+    try {
+      final comma = imageData.indexOf(',');
+      if (comma == -1) throw const FormatException('Missing base64 payload');
+      final bytes = base64Decode(imageData.substring(comma + 1));
+      return Image.memory(
+        bytes,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+      );
+    } catch (_) {
+      return const Icon(Icons.broken_image_outlined);
+    }
+  }
+}
 
 class GroomLogo extends StatelessWidget {
   final double size;

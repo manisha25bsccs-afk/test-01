@@ -2,6 +2,72 @@ import 'package:flutter/material.dart';
 
 enum AnimalType { dog, cat, other }
 
+enum PetGender { male, female, unknown }
+
+extension PetGenderX on PetGender {
+  String get label => switch (this) {
+        PetGender.male => 'Male',
+        PetGender.female => 'Female',
+        PetGender.unknown => 'Not specified',
+      };
+}
+
+enum PhotoStage { before, after }
+
+extension PhotoStageX on PhotoStage {
+  String get label => switch (this) {
+        PhotoStage.before => 'Before',
+        PhotoStage.after => 'After',
+      };
+}
+
+class GroomPhoto {
+  final String id;
+  final String petId;
+  final String? bookingId;
+  final PhotoStage stage;
+  final String imageData;
+  final String? caption;
+  final DateTime createdAt;
+  final bool isSample;
+
+  const GroomPhoto({
+    required this.id,
+    required this.petId,
+    this.bookingId,
+    required this.stage,
+    required this.imageData,
+    this.caption,
+    required this.createdAt,
+    this.isSample = false,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'petId': petId,
+        'bookingId': bookingId,
+        'stage': stage.name,
+        'imageData': imageData,
+        'caption': caption,
+        'createdAt': createdAt.toIso8601String(),
+        'isSample': isSample,
+      };
+
+  factory GroomPhoto.fromJson(Map<String, dynamic> j) => GroomPhoto(
+        id: j['id'] as String,
+        petId: j['petId'] as String,
+        bookingId: j['bookingId'] as String?,
+        stage: PhotoStage.values.firstWhere(
+          (s) => s.name == j['stage'],
+          orElse: () => PhotoStage.before,
+        ),
+        imageData: j['imageData'] as String,
+        caption: j['caption'] as String?,
+        createdAt: DateTime.parse(j['createdAt'] as String),
+        isSample: (j['isSample'] as bool?) ?? false,
+      );
+}
+
 extension AnimalTypeX on AnimalType {
   String get label => switch (this) {
         AnimalType.dog => 'Dog',
@@ -24,6 +90,11 @@ class Pet {
   final double weightKg;
   final int avatarColor;
   final String? notes;
+  final PetGender gender;
+  final String? photoData;
+  final String? groomingPreferences;
+  final String? allergies;
+  final String? specialInstructions;
 
   const Pet({
     required this.id,
@@ -34,7 +105,42 @@ class Pet {
     required this.weightKg,
     this.avatarColor = 0xFF63C7A6,
     this.notes,
+    this.gender = PetGender.unknown,
+    this.photoData,
+    this.groomingPreferences,
+    this.allergies,
+    this.specialInstructions,
   });
+
+  Pet copyWith({
+    String? name,
+    AnimalType? animal,
+    String? breed,
+    int? ageYears,
+    double? weightKg,
+    int? avatarColor,
+    String? notes,
+    PetGender? gender,
+    String? photoData,
+    String? groomingPreferences,
+    String? allergies,
+    String? specialInstructions,
+  }) =>
+      Pet(
+        id: id,
+        name: name ?? this.name,
+        animal: animal ?? this.animal,
+        breed: breed ?? this.breed,
+        ageYears: ageYears ?? this.ageYears,
+        weightKg: weightKg ?? this.weightKg,
+        avatarColor: avatarColor ?? this.avatarColor,
+        notes: notes ?? this.notes,
+        gender: gender ?? this.gender,
+        photoData: photoData ?? this.photoData,
+        groomingPreferences: groomingPreferences ?? this.groomingPreferences,
+        allergies: allergies ?? this.allergies,
+        specialInstructions: specialInstructions ?? this.specialInstructions,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -45,6 +151,11 @@ class Pet {
         'weightKg': weightKg,
         'avatarColor': avatarColor,
         'notes': notes,
+        'gender': gender.name,
+        'photoData': photoData,
+        'groomingPreferences': groomingPreferences,
+        'allergies': allergies,
+        'specialInstructions': specialInstructions,
       };
 
   factory Pet.fromJson(Map<String, dynamic> j) => Pet(
@@ -59,6 +170,14 @@ class Pet {
         weightKg: (j['weightKg'] as num?)?.toDouble() ?? 5,
         avatarColor: (j['avatarColor'] as num?)?.toInt() ?? 0xFF63C7A6,
         notes: j['notes'] as String?,
+        gender: PetGender.values.firstWhere(
+          (g) => g.name == j['gender'],
+          orElse: () => PetGender.unknown,
+        ),
+        photoData: j['photoData'] as String?,
+        groomingPreferences: j['groomingPreferences'] as String?,
+        allergies: j['allergies'] as String?,
+        specialInstructions: j['specialInstructions'] as String?,
       );
 }
 
@@ -123,6 +242,10 @@ class Groomer {
   final bool availableToday;
   final int avatarColor;
   final String bio;
+  final String photoAsset;
+  final String phone;
+  final String email;
+  final bool isSample;
 
   const Groomer({
     required this.id,
@@ -135,6 +258,10 @@ class Groomer {
     required this.availableToday,
     required this.avatarColor,
     required this.bio,
+    required this.photoAsset,
+    required this.phone,
+    required this.email,
+    this.isSample = true,
   });
 }
 
@@ -225,6 +352,7 @@ class Booking {
   final String? afterNote;
   final int? rating;
   final String? review;
+  final String? specialInstructions;
 
   const Booking({
     required this.id,
@@ -242,6 +370,7 @@ class Booking {
     this.afterNote,
     this.rating,
     this.review,
+    this.specialInstructions,
   });
 
   Booking copyWith({
@@ -254,6 +383,7 @@ class Booking {
     String? afterNote,
     int? rating,
     String? review,
+    String? specialInstructions,
   }) =>
       Booking(
         id: id,
@@ -271,6 +401,7 @@ class Booking {
         afterNote: afterNote ?? this.afterNote,
         rating: rating ?? this.rating,
         review: review ?? this.review,
+        specialInstructions: specialInstructions ?? this.specialInstructions,
       );
 
   Map<String, dynamic> toJson() => {
@@ -289,6 +420,7 @@ class Booking {
         'afterNote': afterNote,
         'rating': rating,
         'review': review,
+        'specialInstructions': specialInstructions,
       };
 
   factory Booking.fromJson(Map<String, dynamic> j) => Booking(
@@ -310,6 +442,7 @@ class Booking {
         afterNote: j['afterNote'] as String?,
         rating: j['rating'] as int?,
         review: j['review'] as String?,
+        specialInstructions: j['specialInstructions'] as String?,
       );
 }
 
@@ -321,6 +454,8 @@ class RecurringSchedule {
   final int intervalDays;
   final DateTime nextDate;
   final bool paused;
+  final String preferredTimeSlot;
+  final int remindDaysBefore;
 
   const RecurringSchedule({
     required this.id,
@@ -330,7 +465,30 @@ class RecurringSchedule {
     required this.intervalDays,
     required this.nextDate,
     this.paused = false,
+    this.preferredTimeSlot = '10:30 AM',
+    this.remindDaysBefore = 2,
   });
+
+  RecurringSchedule copyWith({
+    String? packageId,
+    String? frequency,
+    int? intervalDays,
+    DateTime? nextDate,
+    bool? paused,
+    String? preferredTimeSlot,
+    int? remindDaysBefore,
+  }) =>
+      RecurringSchedule(
+        id: id,
+        petId: petId,
+        packageId: packageId ?? this.packageId,
+        frequency: frequency ?? this.frequency,
+        intervalDays: intervalDays ?? this.intervalDays,
+        nextDate: nextDate ?? this.nextDate,
+        paused: paused ?? this.paused,
+        preferredTimeSlot: preferredTimeSlot ?? this.preferredTimeSlot,
+        remindDaysBefore: remindDaysBefore ?? this.remindDaysBefore,
+      );
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -340,6 +498,8 @@ class RecurringSchedule {
         'intervalDays': intervalDays,
         'nextDate': nextDate.toIso8601String(),
         'paused': paused,
+        'preferredTimeSlot': preferredTimeSlot,
+        'remindDaysBefore': remindDaysBefore,
       };
 
   factory RecurringSchedule.fromJson(Map<String, dynamic> j) =>
@@ -351,6 +511,8 @@ class RecurringSchedule {
         intervalDays: (j['intervalDays'] as num?)?.toInt() ?? 28,
         nextDate: DateTime.parse(j['nextDate'] as String),
         paused: (j['paused'] as bool?) ?? false,
+        preferredTimeSlot: (j['preferredTimeSlot'] as String?) ?? '10:30 AM',
+        remindDaysBefore: (j['remindDaysBefore'] as num?)?.toInt() ?? 2,
       );
 }
 

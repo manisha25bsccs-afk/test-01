@@ -3,11 +3,107 @@ import 'app_state.dart';
 import 'catalog.dart';
 import 'models.dart';
 import 'onboarding_screen.dart';
+import 'photos_screen.dart';
+import 'validation.dart';
 import 'widgets.dart';
 
 class ProfileScreen extends StatelessWidget {
   final AppState state;
-  const ProfileScreen({super.key, required this.state});
+  final VoidCallback? openServices;
+  const ProfileScreen({super.key, required this.state, this.openServices});
+
+  Future<void> _editProfile(BuildContext context) async {
+    final name = TextEditingController(text: state.userName ?? '');
+    final email = TextEditingController(text: state.userEmail ?? '');
+    final phone = TextEditingController(text: state.userPhone ?? '');
+    String? error;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => Padding(
+          padding: EdgeInsets.fromLTRB(
+              20, 8, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Text('Edit profile',
+                  style: Theme.of(ctx).textTheme.headlineSmall),
+              const SizedBox(height: 14),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(error!,
+                      style: const TextStyle(
+                          color: Color(0xFFC2394B),
+                          fontWeight: FontWeight.w700)),
+                ),
+              GroomTextField(
+                controller: name,
+                label: 'Full name',
+                prefixIcon: Icons.person_outline,
+              ),
+              const SizedBox(height: 10),
+              GroomTextField(
+                controller: email,
+                label: 'Email',
+                prefixIcon: Icons.mail_outline,
+                keyboardType: TextInputType.emailAddress,
+              ),
+              const SizedBox(height: 10),
+              GroomTextField(
+                controller: phone,
+                label: 'Phone',
+                prefixIcon: Icons.phone_outlined,
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () async {
+                  final nameError = validateName(name.text);
+                  final emailError = validateEmail(email.text);
+                  final phoneError = validatePhone(phone.text);
+                  if (nameError != null || emailError != null || phoneError != null) {
+                    setLocal(() => error = nameError ?? emailError ?? phoneError);
+                    return;
+                  }
+                  await state.updateProfile(
+                      name.text, email.text, phone.text);
+                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                },
+                child: const Text('Save profile'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (saved == true && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Profile updated')));
+    }
+  }
+
+  void _showAbout(BuildContext context) {
+    showAboutDialog(
+      context: context,
+      applicationName: 'GroomGo',
+      applicationVersion: '1.0.0+1',
+      applicationIcon: const GroomLogo(size: 44),
+      applicationLegalese: 'Offline-first demo application.',
+      children: const [
+        SizedBox(height: 12),
+        Text(
+            'GroomGo connects pet parents with professional home grooming: '
+            'book package services, follow clearly labelled demo arrival tracking, '
+            'compare before-and-after photos and schedule recurring breed-based care.'),
+        SizedBox(height: 8),
+        Text('All data is stored locally on this device. No external backend, '
+            'payment gateway or live GPS service is connected.'),
+      ],
+    );
+  }
 
   void _authSheet(BuildContext context, {required bool register}) {
     Navigator.of(context).push(
@@ -274,11 +370,16 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (state.isSignedIn)
+                if (state.isSignedIn) ...[
+                  TextButton.icon(
+                    onPressed: () => _editProfile(context),
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const Text('Edit'),
+                  ),
                   TextButton(
                       onPressed: () => state.signOut(),
-                      child: const Text('Log out'))
-                else
+                      child: const Text('Log out')),
+                ] else
                   FilledButton(
                     onPressed: () => _authSheet(context, register: false),
                     child: const Text('Sign in'),
@@ -350,6 +451,45 @@ class ProfileScreen extends StatelessWidget {
                 subtitle: const Text('Reminders for upcoming recurring care'),
                 value: state.remindersEnabled,
                 onChanged: (v) => state.setRemindersEnabled(v),
+              ),
+              SwitchListTile(
+                title: const Text('Device notifications (local)'),
+                subtitle: const Text('Scheduled device alerts where supported'),
+                value: state.pushNotificationsEnabled,
+                onChanged: (v) => state.setPushNotificationsEnabled(v),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        SectionHeader(title: 'GroomGo tools'),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: [
+              GroomNavTile(
+                icon: Icons.photo_library_outlined,
+                title: 'Before & after photos',
+                subtitle: 'Gallery, upload and side-by-side comparison',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => GroomingPhotosScreen(state: state),
+                  ),
+                ),
+              ),
+              if (openServices != null)
+                GroomNavTile(
+                  icon: Icons.spa_outlined,
+                  title: 'Services & packages',
+                  subtitle: 'Catalogue, breed guide and sample groomer profiles',
+                  onTap: openServices,
+                ),
+              GroomNavTile(
+                icon: Icons.info_outline,
+                title: 'About GroomGo',
+                subtitle: 'Version, capabilities and demo limitations',
+                onTap: () => _showAbout(context),
               ),
             ],
           ),

@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'catalog.dart';
+import 'models.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 class ServicesScreen extends StatefulWidget {
   final AppState state;
   final void Function(String packageId) startBooking;
-  const ServicesScreen({super.key, required this.state, required this.startBooking});
+  final void Function(String groomerId)? onSelectGroomer;
+  const ServicesScreen({
+    super.key,
+    required this.state,
+    required this.startBooking,
+    this.onSelectGroomer,
+  });
 
   @override
   State<ServicesScreen> createState() => _ServicesScreenState();
@@ -50,9 +57,12 @@ class _ServicesScreenState extends State<ServicesScreen>
             controller: _tabs,
             children: [
               _CatalogTab(startBooking: widget.startBooking),
-              _PackagesTab(startBooking: widget.startBooking),
+              _PackagesTab(
+                  state: widget.state, startBooking: widget.startBooking),
               _BreedGuideTab(state: widget.state),
-              const _GroomersTab(),
+              _GroomersTab(
+                  state: widget.state,
+                  onSelectGroomer: widget.onSelectGroomer),
             ],
           ),
         ),
@@ -142,8 +152,105 @@ class _CatalogTab extends StatelessWidget {
 }
 
 class _PackagesTab extends StatelessWidget {
+  final AppState state;
   final void Function(String packageId) startBooking;
-  const _PackagesTab({required this.startBooking});
+  const _PackagesTab({
+    required this.state,
+    required this.startBooking,
+  });
+
+  Future<void> _showDetails(BuildContext context, GroomingPackage p) async {
+    final price = state.priceForPackage(p.id);
+    final priceController = TextEditingController(text: '$price');
+    final full = p.serviceIds.fold<double>(
+        0,
+        (sum, id) =>
+            sum + GroomCatalog.serviceById(id).price);
+    final saving = (full - price).clamp(0.0, double.infinity).toDouble();
+    final edited = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+            20, 8, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Text(p.name, style: Theme.of(ctx).textTheme.headlineSmall),
+            const SizedBox(height: 6),
+            Text(p.tagline, style: Theme.of(ctx).textTheme.bodyMedium),
+            const SizedBox(height: 12),
+            GroomPill(label: 'Approx. ${p.durationMinutes} min',
+                icon: Icons.schedule),
+            const SizedBox(height: 14),
+            Text('Included services',
+                style: Theme.of(ctx).textTheme.titleSmall),
+            ...p.serviceIds.map((id) {
+              final s = GroomCatalog.serviceById(id);
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(s.icon, color: s.accent),
+                title: Text(s.name),
+                subtitle: Text(s.description, maxLines: 2),
+                trailing: Text(rupees(s.price)),
+              );
+            }),
+            const Divider(),
+            Text('Package price: ${rupees(price)}'
+                '${saving > 0 ? ' · Save ${rupees(saving)}' : ''}',
+                style: Theme.of(ctx).textTheme.titleSmall),
+            const SizedBox(height: 14),
+            Text('Demo price configuration (saved locally)',
+                style: Theme.of(ctx).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                        labelText: 'Price (₹)', prefixIcon: Icon(Icons.edit)),
+                    controller: priceController,
+                    onSubmitted: (v) async {
+                      final value = double.tryParse(v);
+                      if (value != null && value > 0 && ctx.mounted) {
+                        await state.setPackagePrice(p.id, value);
+                        if (ctx.mounted) Navigator.of(ctx).pop(true);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                FilledButton(
+                  onPressed: () async {
+                    final value = double.tryParse(priceController.text);
+                    if (value != null && value > 0) {
+                      await state.setPackagePrice(p.id, value);
+                      if (ctx.mounted) Navigator.of(ctx).pop(true);
+                    }
+                  },
+                  child: const Text('Save'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+                onPressed: () async {
+                  await state.resetPackagePrices();
+                  if (ctx.mounted) Navigator.of(ctx).pop(true);
+                },
+                child: const Text('Reset all prices to defaults')),
+          ],
+        ),
+      ),
+    );
+    if (edited == true && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Package price saved')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -153,11 +260,15 @@ class _PackagesTab extends StatelessWidget {
       children: [
         const SectionHeader(
           title: 'Grooming packages',
-          subtitle: 'Combined care tuned to your pet’s needs',
+          subtitle: 'Basic Bath, Full Grooming, Nail Care, Tick Treatment, Premium Spa',
         ),
         const SizedBox(height: 14),
         ...GroomCatalog.packages.map((p) {
-          final saving = p.savingsFor(GroomCatalog.services);
+          final price = state.priceForPackage(p.id);
+          final full = p.serviceIds.fold<double>(
+              0,
+              (sum, id) => sum + GroomCatalog.serviceById(id).price);
+          final saving = (full - price).clamp(0.0, double.infinity).toDouble();
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Card(
@@ -201,7 +312,7 @@ class _PackagesTab extends StatelessWidget {
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        Text(rupees(p.price),
+                        Text(rupees(price),
                             style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
@@ -220,9 +331,21 @@ class _PackagesTab extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: () => startBooking(p.id),
-                      child: const Text('Select package'),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                              onPressed: () => _showDetails(context, p),
+                              child: const Text('Details & price')),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () => startBooking(p.id),
+                            child: const Text('Select package'),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -328,7 +451,9 @@ class _AdviceLine extends StatelessWidget {
 }
 
 class _GroomersTab extends StatelessWidget {
-  const _GroomersTab();
+  final AppState state;
+  final void Function(String groomerId)? onSelectGroomer;
+  const _GroomersTab({required this.state, this.onSelectGroomer});
 
   @override
   Widget build(BuildContext context) {
@@ -337,87 +462,117 @@ class _GroomersTab extends StatelessWidget {
       children: [
         const SectionHeader(
           title: 'Meet our groomers',
-          subtitle: 'Verified, insured and pet-first professionals',
+          subtitle: 'Sample profiles only — illustrative photos and contact details',
+        ),
+        const SizedBox(height: 8),
+        const GroomPill(
+          label: 'Sample data · no real groomers or live phone numbers',
+          icon: Icons.info_outline,
         ),
         const SizedBox(height: 14),
         ...GroomCatalog.groomers.map((g) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          PetAvatar(
-                              name: g.name, color: g.avatarColor, radius: 26),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(g.name,
-                                    style: Theme.of(context).textTheme.titleMedium),
-                                Text(g.role,
-                                    style: Theme.of(context).textTheme.bodySmall),
-                              ],
-                            ),
+              child: GroomCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        ClipOval(
+                          child: Image.asset(
+                            g.photoAsset,
+                            width: 60,
+                            height: 60,
+                            fit: BoxFit.cover,
                           ),
-                          Row(
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(Icons.star,
-                                  size: 16, color: Color(0xFFE8A317)),
-                              const SizedBox(width: 4),
-                              Text('${g.rating}',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w800)),
+                              Text(g.name,
+                                  style: Theme.of(context).textTheme.titleMedium),
+                              Text(g.role,
+                                  style: Theme.of(context).textTheme.bodySmall),
                             ],
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(g.bio, style: Theme.of(context).textTheme.bodyMedium),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        children: [
-                          Chip(
-                              label: Text('${g.experienceYears} yrs exp',
+                        ),
+                        Row(
+                          children: [
+                            const Icon(Icons.star,
+                                size: 16, color: Color(0xFFE8A317)),
+                            const SizedBox(width: 4),
+                            Text('${g.rating}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800)),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(g.bio, style: Theme.of(context).textTheme.bodyMedium),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        Chip(
+                            label: Text('${g.experienceYears} yrs exp'),
+                            backgroundColor: GroomColors.mintSoft),
+                        ...g.specializations.map((s) => Chip(
+                              label: Text(s,
                                   style: const TextStyle(fontSize: 11)),
-                              backgroundColor: GroomColors.mintSoft),
-                          ...g.specializations.map((s) => Chip(
-                                label: Text(s,
-                                    style: const TextStyle(fontSize: 11)),
-                              )),
-                        ],
+                            )),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    InfoRow(
+                      icon: Icons.phone_outlined,
+                      label: 'Contact (sample only)',
+                      value: g.phone,
+                    ),
+                    const SizedBox(height: 6),
+                    InfoRow(
+                      icon: Icons.mail_outline,
+                      label: 'Email (sample only)',
+                      value: g.email,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(
+                          g.availableToday
+                              ? Icons.check_circle
+                              : Icons.schedule,
+                          size: 16,
+                          color: g.availableToday
+                              ? const Color(0xFF2E9E5B)
+                              : GroomColors.mutedInk,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          g.availableToday
+                              ? 'Available today (demo)'
+                              : 'Available on request (demo)',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const Spacer(),
+                        Text('${g.reviews} sample reviews',
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: onSelectGroomer == null
+                            ? null
+                            : () => onSelectGroomer!(g.id),
+                        icon: const Icon(Icons.calendar_month, size: 16),
+                        label: const Text('Request this groomer'),
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            g.availableToday
-                                ? Icons.check_circle
-                                : Icons.schedule,
-                            size: 16,
-                            color: g.availableToday
-                                ? const Color(0xFF2E9E5B)
-                                : GroomColors.mutedInk,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            g.availableToday
-                                ? 'Available today'
-                                : 'Available on request',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          const Spacer(),
-                          Text('${g.reviews} reviews',
-                              style: Theme.of(context).textTheme.bodySmall),
-                        ],
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             )),

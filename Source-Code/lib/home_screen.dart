@@ -9,22 +9,21 @@ class HomeScreen extends StatelessWidget {
   final AppState state;
   final void Function(int tab) goToTab;
   final void Function(String packageId) startBooking;
+  final VoidCallback openServices;
+
   const HomeScreen({
     super.key,
     required this.state,
     required this.goToTab,
     required this.startBooking,
+    required this.openServices,
   });
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final name = state.userName?.split(' ').first ?? 'there';
-    final upcoming = state.bookings
-        .where((b) =>
-            b.status != BookingStatus.completed && b.status != BookingStatus.cancelled)
-        .toList()
-      ..sort((a, b) => a.date.compareTo(b.date));
+    final upcoming = state.upcomingBookings;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -34,7 +33,8 @@ class HomeScreen extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                GroomColors.mint.withValues(alpha: cs.brightness == Brightness.dark ? 0.35 : 0.95),
+                GroomColors.mint.withValues(
+                    alpha: cs.brightness == Brightness.dark ? 0.35 : 0.95),
                 const Color(0xFF8ED8C4),
               ],
               begin: Alignment.topLeft,
@@ -49,14 +49,12 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Hi $name! 👋',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF0E4B3E),
-                      ),
-                    ),
+                    Text('Hi $name! 👋',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF0E4B3E),
+                        )),
                     const SizedBox(height: 6),
                     const Text(
                       'Spa day at home,\nzero travel stress.',
@@ -69,7 +67,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     FilledButton.icon(
-                      onPressed: () => goToTab(1),
+                      onPressed: () => startBooking('basic-bath'),
                       icon: const Icon(Icons.calendar_month, size: 18),
                       label: const Text('Book a grooming'),
                       style: FilledButton.styleFrom(
@@ -105,6 +103,109 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 16),
+
+        // Quick actions
+        SectionHeader(title: 'Quick actions'),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.calendar_month_outlined,
+                label: 'Book now',
+                onTap: () => startBooking('basic-bath'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.my_location,
+                label: 'Track groomer',
+                onTap: () => goToTab(1),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.pets_outlined,
+                label: 'My pets',
+                onTap: () => goToTab(2),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.repeat_outlined,
+                label: 'Schedule',
+                onTap: () => goToTab(3),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+
+        // Pet cards
+        SectionHeader(
+          title: 'Your pets',
+          subtitle: 'Tap a pet to view care details and photos',
+          action: TextButton(
+              onPressed: () => goToTab(2), child: const Text('Manage')),
+        ),
+        const SizedBox(height: 10),
+        if (state.pets.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Add your first pet in My Pets to personalise grooming.'),
+            ),
+          )
+        else
+          SizedBox(
+            height: 124,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: state.pets.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, i) {
+                final p = state.pets[i];
+                return SizedBox(
+                  width: 176,
+                  child: GroomCard(
+                    onTap: () => goToTab(2),
+                    padding: const EdgeInsets.all(10),
+                    child: Row(
+                      children: [
+                        PetAvatar(name: p.name, color: p.avatarColor, radius: 22),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(p.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleSmall),
+                              const SizedBox(height: 2),
+                              Text(p.breed,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall),
+                              Text('${p.weightKg} kg · ${p.gender.label}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodySmall),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         const SizedBox(height: 24),
 
         // Upcoming appointment strip
@@ -112,53 +213,84 @@ class HomeScreen extends StatelessWidget {
           SectionHeader(
             title: 'Upcoming appointment',
             action: TextButton(
-              onPressed: () => goToTab(2),
+              onPressed: () => goToTab(1),
               child: const Text('View all'),
             ),
           ),
           const SizedBox(height: 10),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  PetAvatar(
-                    name: state.petName(upcoming.first.petId),
-                    color: state.pets
-                            .firstWhere((p) => p.id == upcoming.first.petId,
-                                orElse: () => state.pets.first)
-                            .avatarColor,
+          GroomCard(
+            onTap: () => goToTab(1),
+            child: Row(
+              children: [
+                PetAvatar(
+                  name: state.petName(upcoming.first.petId),
+                  color: state.pets
+                      .firstWhere((p) => p.id == upcoming.first.petId,
+                          orElse: () => state.pets.first)
+                      .avatarColor,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${state.petName(upcoming.first.petId)} · ${GroomCatalog.packageById(upcoming.first.packageId).name}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${formatDate(upcoming.first.date)} at ${upcoming.first.timeSlot}',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${state.petName(upcoming.first.petId)} · ${GroomCatalog.packageById(upcoming.first.packageId).name}',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${formatDate(upcoming.first.date)} at ${upcoming.first.timeSlot}',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
-                  StatusPill(status: upcoming.first.status),
-                ],
-              ),
+                ),
+                StatusPill(status: upcoming.first.status),
+              ],
             ),
           ),
           const SizedBox(height: 24),
         ],
 
+        // Promotions
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: GroomColors.peachSoft,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.local_offer_outlined,
+                  size: 30, color: Color(0xFFB25A2B)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Save up to ₹500 on bundles',
+                        style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: 3),
+                    Text('Premium Spa includes all five grooming services.',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              TextButton(
+                  onPressed: () => startBooking('premium-spa'),
+                  child: const Text('Book')),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+
+        // Grooming categories
         SectionHeader(
           title: 'Grooming services',
           subtitle: 'Professional care for dogs and cats',
           action: TextButton(
-            onPressed: () => goToTab(1),
+            onPressed: openServices,
             child: const Text('All services'),
           ),
         ),
@@ -176,22 +308,26 @@ class HomeScreen extends StatelessWidget {
                 child: Card(
                   color: s.accent.withValues(
                       alpha: cs.brightness == Brightness.dark ? 0.18 : 0.13),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(s.icon, color: s.accent, size: 26),
-                        const Spacer(),
-                        Text(s.name,
-                            maxLines: 2,
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 4),
-                        Text('${rupees(s.price)} · ${s.durationMinutes} min',
-                            style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.w600)),
-                      ],
+                  child: InkWell(
+                    onTap: openServices,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(s.icon, color: s.accent, size: 26),
+                          const Spacer(),
+                          Text(s.name,
+                              maxLines: 2,
+                              style: const TextStyle(
+                                  fontSize: 13, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 4),
+                          Text('${rupees(s.price)} · ${s.durationMinutes} min',
+                              style: const TextStyle(
+                                  fontSize: 11, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -242,7 +378,7 @@ class HomeScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Text(rupees(p.price),
+                          Text(rupees(state.priceForPackage(p.id)),
                               style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w800,
@@ -270,6 +406,37 @@ class HomeScreen extends StatelessWidget {
               ),
             )),
         const SizedBox(height: 8),
+
+        SectionHeader(
+          title: 'Meet your groomers',
+          subtitle: 'Sample profiles — not real staff or live contacts',
+          action: TextButton(
+              onPressed: openServices, child: const Text('View all')),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: GroomCatalog.groomers.take(3).map((g) => Expanded(
+                child: Column(
+                  children: [
+                    ClipOval(
+                      child: Image.asset(
+                        g.photoAsset,
+                        width: 64,
+                        height: 64,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(g.name.split(' ').first,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall),
+                    Text('★ ${g.rating}',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+              )).toList(),
+        ),
+        const SizedBox(height: 24),
 
         SectionHeader(title: 'Why groom at home?'),
         const SizedBox(height: 12),
@@ -315,6 +482,37 @@ class HomeScreen extends StatelessWidget {
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return GroomCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+      showShadow: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: cs.primary, size: 20),
+          const SizedBox(height: 4),
+          Text(label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+        ],
+      ),
     );
   }
 }
