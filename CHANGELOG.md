@@ -4,6 +4,28 @@ All notable progression changes for this repository are recorded here.
 
 ---
 
+## [7265959] - 2026-12-24 13:19:08 IST
+
+- **Progression**: `8309537` --> `7265959`
+- **Old Commit Hash**: `8309537`
+- **New Commit Hash**: `7265959`
+- **Timestamp (IST)**: `2026-12-24 13:19:08 IST`
+- **Commit Message**: `style(theme): add premium Material 3 design system and reusable components`
+
+### Progression Summary
+- Rebuilt `lib/theme.dart` with Material 3 light/dark color schemes, pastel mint/peach/lavender brand tokens, typography scale, `GroomBrandTheme` extension, and themed buttons, cards, inputs, chips, navigation bar, sheets and dialogs.
+- Added reusable `GroomCard`, `GroomPrimaryButton`, `GroomSecondaryButton`, `GroomTextField`, `GroomPill` and `GroomNavTile` widgets in `lib/widgets.dart`; `GroomLogo` now uses `GroomColors.logoGradient`.
+- Added theme and component tests in `test/widget_test.dart`: `flutter analyze` 0 errors/0 warnings, `flutter test` 8 passed.
+- Captured genuine M1 Home screenshot `assets/screenshots/01-home.png` (430x932, Chrome headless against release web build); no APK/AAB or secrets staged.
+
+### Keylogger Report
+- Latest log reviewed: `test-application/setup/keylogger/Windows/logs/2026-12-23__22-00-15.log` (last write 2026-12-23 22:42:50).
+- The log predates this design-system commit and contains no keystrokes tied to the theme or component files.
+- Keylogger logs remain local and ignored (`*.log`); no raw log content was included here.
+- No newer log file was present at this checkpoint.
+
+---
+
 ## [dd4d8a6] - 2026-12-24 13:07:26 IST
 
 - **Progression**: `cec591d` --> `dd4d8a6`
