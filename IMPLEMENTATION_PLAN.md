@@ -1,58 +1,100 @@
 # GroomGo — Implementation Plan
 
-## Project Goal
-An on-demand mobile pet-grooming service connecting pet owners with professional groomers who come home. Pet owners can choose bath, haircut, nail trimming and tick treatment packages, track groomer arrival, view before-and-after photos and schedule recurring grooming based on their pet's breed — without travel stress.
+## 1. Project Goal
+**Statement:** An on-demand mobile pet-grooming service connecting pet owners with professional groomers who come home. Users can choose bath, haircut, nail trimming and tick treatment packages.
 
-## App Screens & Bottom Navigation
-Bottom navigation (5 destinations, Material 3 `NavigationBar`):
-1. **Home** — welcome banner, service categories, featured packages, benefits, testimonials, footer.
-2. **Services** — tabs for Services catalogue, Packages, Breed Guide, Groomers.
-3. **Bookings** — upcoming / history / recurring tabs, booking creation flow, demo arrival tracking, before-and-after gallery, reviews.
-4. **My Pets** — multiple pet profiles (name, animal type, breed, age, weight, photo/avatar, notes) with breed-based grooming advice.
-5. **Profile** — auth (register/login/logout), saved addresses, notifications, theme & reminder settings, payment history, support FAQ, demo admin overview.
+**Outcome:** Pet owners can book professional grooming at home without travel stress. They can select packages, track groomer arrival, view before-and-after photos and schedule recurring grooming based on their pet's breed.
 
-## Data Model & Offline-First Storage
-- `Pet`, `GroomingService`, `GroomingPackage`, `Groomer`, `SavedAddress`, `Booking`, `RecurringSchedule`, `AppNotification`, `BreedAdvice` in `lib/models.dart`.
-- Offline-first local persistence via `shared_preferences` (JSON snapshot in `AppState`) so pets, bookings, addresses, schedules, reviews and settings survive restarts with no network.
-- Demo tracking is explicitly labelled (no fake live GPS); before/after panels show illustrative care notes pending a photo backend.
+## 2. Screens & Bottom Navigation
+Material 3 `NavigationBar` with 5 destinations (`lib/main.dart`):
 
-## Theme & Design System
-- Material 3 light and dark themes (`GroomTheme.light()` / `GroomTheme.dark()`) with pastel mint, peach and lavender accents, rounded cards, consistent spacing and typography.
-- Reusable branding: `GroomLogo`, `SectionHeader`, `PetAvatar`, `StatusPill`, `InfoRow`, `EmptyState`.
+| # | Tab | Screens / responsibilities |
+|---|---|---|
+| 1 | **Home** | Welcome banner, pet grooming service categories, featured packages, home-grooming benefits, testimonials, footer. |
+| 2 | **Services** | Tabbed: Services catalogue (Bath, Haircut & Styling, Nail Trimming, Tick & Flea Treatment, Ear Cleaning, Full Grooming Package), Packages, Breed Guide, Groomer Profiles. |
+| 3 | **Bookings** | Tabbed: Upcoming, History, Recurring; booking creation flow (pet, package/custom services, date/time, address, groomer, payment, confirmation), arrival tracking sheet, before/after gallery, reviews, cancel/reschedule. |
+| 4 | **My Pets** | Pet profile CRUD (name, photo/avatar, animal type, breed, age, weight, grooming notes) + breed-based grooming recommendations. |
+| 5 | **Profile** | Registration/login/logout, saved addresses CRUD, notifications inbox, theme/notification/reminder settings, payment history, FAQs & support, demo admin overview. |
 
-## Folder Structure for `lib/`
+## 3. Features
+- **Core (requested):** home landing, pet profiles, four+ grooming services, package selection, date/time booking with confirmation, booking status & arrival updates, before-and-after gallery, recurring schedules by breed.
+- **Extended:** breed-specific coat-care/bathing advice, groomer profiles & automatic assignment, address book, in-app notifications, reminders, payment method selection (UPI / secure card checkout / cash on service; no raw card data stored), payment history, ratings & reviews, support FAQ, admin overview with role note.
+- **Demo-safe external integrations:** arrival tracking is explicitly labelled "Demo tracking mode" (no fake live GPS); before/after panels show illustrative care notes pending a photo backend; admin and payments are local demo flows.
+
+## 4. Architecture
+- **Framework:** Flutter 3.50.4 / Dart 3.14.4, Material 3, Android + Web targets (`com.example.groom_go`).
+- **State management:** single `AppState extends ChangeNotifier` with `AnimatedBuilder` at the app root; synchronous read API + async persisted mutations.
+- **Offline-first storage:** `shared_preferences` JSON snapshot (`groomgo_state_v1`) holding pets, addresses, bookings, schedules, notifications, reviews, user profile and settings; app seeds demo data on first launch and works fully offline.
+- **Catalog layer:** static `GroomCatalog` providing services, packages, groomers, breed advice, time slots, FAQs and testimonials.
+- **Theme layer:** `GroomTheme.light()` / `GroomTheme.dark()` with pastel mint/peach/lavender palette, rounded cards, shared styles (`GroomColors`, `GroomSpacing`).
+- **Navigation:** `IndexedStack` + `NavigationBar`, full-screen `BookingFlowScreen` route, `showModalBottomSheet` sheets for tracking/gallery/reviews/forms.
+- **No backend credentials required**; no secrets or `android/local.properties` committed.
+
+## 5. Data Models (`lib/models.dart`)
+| Model | Key fields |
+|---|---|
+| `Pet` | id, name, animal (`dog`/`cat`/`other`), breed, ageYears, weightKg, avatarColor, notes; JSON round-trip |
+| `GroomingService` | id, name, description, price, durationMinutes, icon, accent, suitableFor |
+| `GroomingPackage` | id, name, tagline, serviceIds, price, durationMinutes, badge, `savingsFor()` |
+| `Groomer` | id, name, role, experienceYears, rating, reviews, specializations, availableToday, avatarColor, bio |
+| `SavedAddress` | id, label, house, street, city, state, postalCode, `full`; JSON round-trip |
+| `Booking` | id, petId, packageId, serviceIds, date, timeSlot, address, groomerId, total, paymentMethod, `BookingStatus`, beforeNote, afterNote, rating, review; JSON round-trip |
+| `RecurringSchedule` | id, petId, packageId, frequency, intervalDays, nextDate, paused; JSON round-trip |
+| `AppNotification` | id, title, body, time, read; JSON round-trip |
+| `BreedAdvice` | breed, coatCare, bathFrequency, suggestions |
+
+## 6. Folder Structure (`lib/`)
 ```
 lib/
-  main.dart            # Entry point, MaterialApp, theme mode, bottom navigation shell
-  theme.dart           # Material 3 light/dark themes, colors, spacing
-  models.dart          # Domain models + JSON serialisation
-  catalog.dart         # Services, packages, groomers, breed advice, FAQ, test data
-  app_state.dart       # Offline-first ChangeNotifier store
-  widgets.dart         # Shared UI components and formatting helpers
-  home_screen.dart     # Landing / welcome / packages / benefits / testimonials
-  services_screen.dart # Services, packages, breed guide, groomer profiles
-  bookings_screen.dart # Booking flow, management, tracking, gallery, schedules
-  pets_screen.dart     # Pet profile CRUD + breed recommendations
+  main.dart            # App entry, MaterialApp (light/dark), bottom navigation shell
+  theme.dart           # Material 3 theme + brand palette, spacing, typography
+  models.dart          # Domain models, enums, JSON serialisation
+  catalog.dart         # Services, packages, groomers, breed advice, FAQs, testimonials
+  app_state.dart       # Offline-first ChangeNotifier store (SharedPreferences)
+  widgets.dart         # GroomLogo, SectionHeader, PetAvatar, StatusPill, InfoRow, EmptyState
+  home_screen.dart     # Welcome/home landing
+  services_screen.dart # Catalogue, packages, breed guide, groomers
+  bookings_screen.dart # Booking flow, management, tracking, gallery, recurring, reviews
+  pets_screen.dart     # Pet profile CRUD + breed advice
   profile_screen.dart  # Auth, addresses, settings, notifications, payments, support, admin
+test/
+  widget_test.dart     # Widget + unit tests
 ```
 
-## Six Development Milestones (M1–M6)
-| Milestone | Delivers | Screenshot | Verification at milestone |
+## 7. Milestones M1–M7
+
+| Milestone | Delivers | Screenshot | Verification |
 |---|---|---|---|
-| M1 | Flutter project initialization, theme, branding, bottom navigation, landing/home | `01-home.png` | `flutter analyze` (0 errors/warnings), `flutter test` (branding + navigation widget tests) |
-| M2 | Services, packages, groomers, pet profiles, breed guide | `02-services.png`, `03-pets.png` | `flutter analyze`, `flutter test` (catalog, pricing, breed advice, pet JSON tests) |
-| M3 | Booking flow, addresses, booking management | `04-booking.png` | `flutter analyze`, `flutter test` (full suite + booking flow widget test) |
-| M4 | Demo arrival tracking, notifications, before/after gallery, recurring schedules | `05-tracking.png` | `flutter analyze`, `flutter test` (full suite + tracking/schedule tests) |
-| M5 | Auth, settings, payment history, reviews, support, demo admin overview | `06-profile.png` | `flutter analyze`, `flutter test` (full suite + profile/settings tests) |
-| M6 | Offline-first verification, responsive/a11y polish, tests, release artifacts | final verification | `flutter analyze`, `flutter test`, `flutter build apk --release`, `flutter build appbundle --release` |
+| **M1** | Flutter project init, Material 3 light/dark theme, branding, 5-tab bottom navigation, Home landing | `assets/screenshots/01-home.png` | `flutter analyze`, `flutter test` (branding + navigation) |
+| **M2** | Services catalogue, package selection, groomer profiles, breed guide | `assets/screenshots/02-services.png` | `flutter analyze`, `flutter test` (catalog + pricing) |
+| **M3** | Pet profile CRUD + breed-based grooming recommendations | `assets/screenshots/03-pets.png` | `flutter analyze`, `flutter test` (pet model + advice) |
+| **M4** | Appointment booking flow, address selection, upcoming/history management | `assets/screenshots/04-booking.png` | `flutter analyze`, `flutter test` (full suite) |
+| **M5** | Demo arrival tracking, notifications, before/after gallery, recurring schedules | `assets/screenshots/05-tracking.png` | `flutter analyze`, `flutter test` (full suite) |
+| **M6** | Auth UI, settings, payment history, reviews, support FAQ, demo admin overview | `assets/screenshots/06-profile.png` | `flutter analyze`, `flutter test` (full suite) |
+| **M7** | Offline-first verification, responsive/accessibility polish, final tests, screenshots, release APK/AAB + README | `assets/screenshots/07-final.png` | `flutter analyze`, `flutter test`, `flutter build apk --release`, `flutter build appbundle --release` |
 
-## Verification Summary
-- `flutter analyze` — 0 errors, 0 warnings (Flutter 3.50 reports SDK-level `material.dart` deprecation infos).
-- `flutter test` — widget and unit tests covering branding, navigation, catalog, package pricing, breed advice and pet serialisation.
-- Local web run: `flutter run -d web-server --web-port=8080 --web-hostname=0.0.0.0` (http://localhost:8080).
-- Release build: `flutter build apk --release` and `flutter build appbundle --release` (requires Android SDK configured).
+## 8. Screenshot Plan
+- Save genuine screenshots only (no fabricated/reused images) to `assets/screenshots/NN-short-name.png` in milestone order.
+- Capture from the running app (`flutter run -d web-server --web-port=8080 --web-hostname=0.0.0.0`, or Chrome device) showing the new working state for each milestone.
+- Reference each captured file in that checkpoint's `CHANGELOG.md` entry; if capture fails, write "screenshot not captured".
 
-## Risks & Open Questions
-- Android SDK must be installed and accepted (`flutter doctor` Android toolchain `[√]`) before APK/AAB builds.
-- No backend/map/payment credentials configured: tracking, payments, before/after photo upload and admin are local/demo modes; no raw card details are stored.
-- Flutter 3.50 deprecates `package:flutter/material.dart` in favour of `package:material_ui/material_ui.dart`; migration is deferred until API stability is confirmed.
+## 9. Test Plan
+- **Current (`test/widget_test.dart`, verified real output `00:05 +6: All tests passed!`):**
+  1. Dashboard renders GroomGo branding, services and `NavigationBar`.
+  2. Bottom navigation switches across all five sections.
+  3. Catalog contains all required services/packages/groomers.
+  4. Package savings and custom/package totals calculate correctly.
+  5. Breed advice covers dog and cat breeds.
+  6. `Pet` JSON round-trip.
+- **Planned additions (M4–M7):** booking creation and cancellation, tracking status advancement, recurring schedule pause/delete, auth validation, address CRUD, dark-mode toggle.
+- **Analyze baseline (real):** 0 errors, 0 warnings; 11 info-level Flutter 3.50 `package:flutter/material.dart` deprecation notices pending `material_ui` migration.
+
+## 10. Risks & Open Questions
+- **Android SDK not configured** (`flutter doctor`: `[X] Unable to locate Android SDK`, `adb` missing) → blocks APK/AAB builds until installed/configured.
+- **No backend/map/payment/photo APIs configured:** tracking, payments, photo uploads and admin are local/demo modes; no raw card data is stored.
+- **Agent wiring mismatch:** root `opencode.json` and `.agents/skills.json` point at `test-application/setup/...` while root `setup/AGENTS.md` describes root `./setup/...` wiring.
+- **Embedded repos:** `Common-Template/` has no `.gitmodules` mapping; `test-application` has dirty content.
+- **Flutter 3.50 deprecation:** `material.dart` → `material_ui` migration deferred for API stability.
+
+---
+**Approval requested:** Review this M1–M7 plan and approve before further application code changes.
