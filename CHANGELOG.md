@@ -4,6 +4,28 @@ All notable progression changes for this repository are recorded here.
 
 ---
 
+## [dd4d8a6] - 2026-12-24 13:07:26 IST
+
+- **Progression**: `cec591d` --> `dd4d8a6`
+- **Old Commit Hash**: `cec591d`
+- **New Commit Hash**: `dd4d8a6`
+- **Timestamp (IST)**: `2026-12-24 13:07:26 IST`
+- **Commit Message**: `chore(setup): configure GroomGo identity, package ID and branding assets`
+
+### Progression Summary
+- Set Android namespace/applicationId to `com.groomgo.app`, moved `MainActivity.kt` to the matching package, and set `android:label="GroomGo"`.
+- Updated Web manifest branding (`GroomGo`, mint/cream colours) and declared `assets/images/` and `assets/icons/` in `pubspec.yaml`.
+- Added a stdlib Python logo generator (`tool/generate_logo.py`) producing the paw logo PNGs, and used the bundled logo on the Home banner.
+- Verified with `flutter analyze` (0 errors/warnings), `flutter test` (6 passed) and `flutter build web` (logo bundled).
+
+### Keylogger Report
+- Latest log reviewed: `test-application/setup/keylogger/Windows/logs/2026-12-23__22-00-15.log` (last write 2026-12-23 22:42:50).
+- The log predates this setup commit and contains no keystrokes corresponding to the Android package rename or logo generator.
+- Keylogger logs stay local (`*.log` ignored) and no raw log text was added to this entry.
+- No newer log file was present at the time of this checkpoint.
+
+---
+
 ## [f34bd8d] - 2026-12-24 12:57:50 IST
 
 - **Progression**: `a16dbe4` --> `f34bd8d`
