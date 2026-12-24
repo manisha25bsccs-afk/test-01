@@ -4,6 +4,28 @@ All notable progression changes for this repository are recorded here.
 
 ---
 
+## [5db4cba] - 2026-12-24 19:28:50 IST
+
+- **Progression**: `1beea14` --> `176c39b` --> `5db4cba`
+- **Old Commit Hash**: `176c39b`
+- **New Commit Hash**: `5db4cba`
+- **Timestamp (IST)**: `2026-12-24 19:28:50 IST`
+- **Commit Message**: `fix(android): enable API 37 compileSdk and desugaring for release APK`
+
+### Progression Summary
+- Installed JDK 17 (Temurin 17.0.21.1+2) and Android SDK command-line tools (API 36/37, build-tools 36.0.0, NDK 28.2.13676358, platform-tools, CMake) and accepted all licences; Flutter now uses Android Studio JBR 25 for Gradle/AGP lint.
+- Updated `Source-Code/android/app/build.gradle.kts` to `compileSdk = 37`, enable core library desugaring and add `desugar_jdk_libs:2.1.5`, resolving the `flutter_local_notifications 23.2.0` / `androidx.core 1.19.0` AAR metadata errors.
+- Built and verified `app-release.apk` (51.6MB; `apksigner verify` passed, `aapt dump badging` confirmed `com.groomgo.app`, `GroomGo`, minSdk 24, targetSdk 36, API 37 compile, `POST_NOTIFICATIONS`, three ABIs) and `app-release.aab` (51.1MB).
+- Refreshed `README.md` and `IMPLEMENTATION_PLAN.md` with the completed SDK setup, real verification output (`flutter test` 28 passed, `flutter doctor -v` Android toolchain green) and remaining optional device-install/release-signing steps.
+
+### Keylogger Report
+- No keylogger log recorded for this session in `setup/keylogger/Windows/logs/` (only `.gitkeep` present).
+- The automated SDK/JDK installation and Gradle build ran without observed keystroke attribution.
+- No credentials or keystore files were created or committed during the Android build setup.
+- Logs remain local and ignored (`*.log`); no raw log content was included in this entry.
+
+---
+
 ## [1beea14] - 2026-12-24 15:03:25 IST
 
 - **Progression**: `95756a2` --> `9545988` --> `1beea14`
