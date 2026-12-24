@@ -313,6 +313,8 @@ class GroomTextField extends StatelessWidget {
   final bool readOnly;
   final int maxLines;
   final TextInputType keyboardType;
+  final TextInputAction? textInputAction;
+  final Widget? suffix;
   final ValueChanged<String>? onChanged;
   final String? Function(String?)? validator;
 
@@ -326,6 +328,8 @@ class GroomTextField extends StatelessWidget {
     this.readOnly = false,
     this.maxLines = 1,
     this.keyboardType = TextInputType.text,
+    this.textInputAction,
+    this.suffix,
     this.onChanged,
     this.validator,
   });
@@ -338,12 +342,14 @@ class GroomTextField extends StatelessWidget {
       readOnly: readOnly,
       maxLines: maxLines,
       keyboardType: keyboardType,
+      textInputAction: textInputAction,
       onChanged: onChanged,
       validator: validator,
       decoration: InputDecoration(
         labelText: label,
         hintText: hintText,
         prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
+        suffixIcon: suffix,
       ),
     );
   }

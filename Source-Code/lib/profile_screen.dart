@@ -2,124 +2,21 @@ import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'catalog.dart';
 import 'models.dart';
+import 'onboarding_screen.dart';
 import 'widgets.dart';
 
 class ProfileScreen extends StatelessWidget {
   final AppState state;
   const ProfileScreen({super.key, required this.state});
 
-  Future<void> _authSheet(BuildContext context, {required bool register}) async {
-    final name = TextEditingController();
-    final email = TextEditingController();
-    final phone = TextEditingController();
-    final password = TextEditingController();
-    bool obscure = true;
-    String? error;
-
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => Padding(
-          padding: EdgeInsets.fromLTRB(
-              20, 8, 20, MediaQuery.of(ctx).viewInsets.bottom + 24),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Text(register ? 'Create account' : 'Welcome back',
-                  style: Theme.of(ctx).textTheme.headlineSmall),
-              const SizedBox(height: 4),
-              Text(register
-                  ? 'Local demo account — saved on this device'
-                  : 'Sign in to your local GroomGo profile',
-                  style: Theme.of(ctx).textTheme.bodySmall),
-              const SizedBox(height: 14),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(error!,
-                      style: const TextStyle(
-                          color: Color(0xFFC2394B),
-                          fontWeight: FontWeight.w700)),
-                ),
-              if (register)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: TextField(
-                    controller: name,
-                    decoration: const InputDecoration(
-                        labelText: 'Full name',
-                        prefixIcon: Icon(Icons.person_outline)),
-                  ),
-                ),
-              TextField(
-                controller: email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined)),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: phone,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                    labelText: 'Phone number',
-                    prefixIcon: Icon(Icons.phone_outlined)),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: password,
-                obscureText: obscure,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock_outline),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                        obscure ? Icons.visibility : Icons.visibility_off),
-                    onPressed: () => setLocal(() => obscure = !obscure),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () async {
-                  if (register && name.text.trim().isEmpty) {
-                    setLocal(() => error = 'Please enter your name.');
-                    return;
-                  }
-                  if (!email.text.contains('@')) {
-                    setLocal(() => error = 'Enter a valid email address.');
-                    return;
-                  }
-                  if (phone.text.trim().length < 7) {
-                    setLocal(() => error = 'Enter a valid phone number.');
-                    return;
-                  }
-                  if (password.text.length < 6) {
-                    setLocal(
-                        () => error = 'Password must be at least 6 characters.');
-                    return;
-                  }
-                  await state.signIn(
-                    register ? name.text : email.text.split('@').first,
-                    email.text,
-                    phone.text,
-                  );
-                  if (ctx.mounted) Navigator.of(ctx).pop(true);
-                },
-                child: Text(register ? 'Register' : 'Sign in'),
-              ),
-            ],
-          ),
+  void _authSheet(BuildContext context, {required bool register}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AuthScreen(
+          mode: register ? AuthMode.register : AuthMode.login,
         ),
       ),
     );
-    if (ok == true && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Signed in')));
-    }
   }
 
   Future<void> _addressSheet(BuildContext context, {SavedAddress? existing}) async {

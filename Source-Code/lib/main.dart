@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'app_state.dart';
 import 'bookings_screen.dart';
 import 'home_screen.dart';
+import 'onboarding_screen.dart';
 import 'pets_screen.dart';
 import 'profile_screen.dart';
 import 'services_screen.dart';
@@ -16,7 +17,15 @@ void main() {
 
 class GroomGoApp extends StatefulWidget {
   final AppState state;
-  const GroomGoApp({super.key, required this.state});
+
+  /// When true (default), launches splash -> onboarding/welcome/auth flow.
+  /// Set to false to enter the main navigation shell directly.
+  final bool showIntro;
+  const GroomGoApp({
+    super.key,
+    required this.state,
+    this.showIntro = true,
+  });
 
   @override
   State<GroomGoApp> createState() => _GroomGoAppState();
@@ -33,13 +42,18 @@ class _GroomGoAppState extends State<GroomGoApp> {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: widget.state,
-      builder: (context, _) => MaterialApp(
-        title: 'GroomGo',
-        debugShowCheckedModeBanner: false,
-        theme: GroomTheme.light(),
-        darkTheme: GroomTheme.dark(),
-        themeMode: widget.state.darkMode ? ThemeMode.dark : ThemeMode.light,
-        home: GroomShell(state: widget.state),
+      builder: (context, _) => AppStateProvider(
+        state: widget.state,
+        child: MaterialApp(
+          title: 'GroomGo',
+          debugShowCheckedModeBanner: false,
+          theme: GroomTheme.light(),
+          darkTheme: GroomTheme.dark(),
+          themeMode: widget.state.darkMode ? ThemeMode.dark : ThemeMode.light,
+          home: widget.showIntro
+              ? SplashScreen(state: widget.state)
+              : GroomShell(state: widget.state),
+        ),
       ),
     );
   }

@@ -15,6 +15,7 @@ class AppState extends ChangeNotifier {
   bool _darkMode = false;
   bool _notificationsEnabled = true;
   bool _remindersEnabled = true;
+  bool _hasSeenOnboarding = false;
 
   List<Pet> _pets = [];
   List<SavedAddress> _addresses = [];
@@ -30,6 +31,7 @@ class AppState extends ChangeNotifier {
   bool get darkMode => _darkMode;
   bool get notificationsEnabled => _notificationsEnabled;
   bool get remindersEnabled => _remindersEnabled;
+  bool get hasSeenOnboarding => _hasSeenOnboarding;
   List<Pet> get pets => List.unmodifiable(_pets);
   List<SavedAddress> get addresses => List.unmodifiable(_addresses);
   List<Booking> get bookings => List.unmodifiable(_bookings);
@@ -56,6 +58,7 @@ class AppState extends ChangeNotifier {
       _darkMode = (j['darkMode'] as bool?) ?? false;
       _notificationsEnabled = (j['notificationsEnabled'] as bool?) ?? true;
       _remindersEnabled = (j['remindersEnabled'] as bool?) ?? true;
+      _hasSeenOnboarding = (j['hasSeenOnboarding'] as bool?) ?? false;
       _pets = ((j['pets'] as List?) ?? [])
           .map((e) => Pet.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
@@ -188,6 +191,7 @@ class AppState extends ChangeNotifier {
         'darkMode': _darkMode,
         'notificationsEnabled': _notificationsEnabled,
         'remindersEnabled': _remindersEnabled,
+        'hasSeenOnboarding': _hasSeenOnboarding,
         'pets': _pets.map((p) => p.toJson()).toList(),
         'addresses': _addresses.map((a) => a.toJson()).toList(),
         'bookings': _bookings.map((b) => b.toJson()).toList(),
@@ -232,6 +236,11 @@ class AppState extends ChangeNotifier {
     _userName = name.trim();
     _userEmail = email.trim();
     _userPhone = phone.trim();
+    await _persist();
+  }
+
+  Future<void> completeOnboarding() async {
+    _hasSeenOnboarding = true;
     await _persist();
   }
 

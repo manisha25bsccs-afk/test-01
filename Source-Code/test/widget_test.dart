@@ -4,8 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:groom_go/app_state.dart';
 import 'package:groom_go/catalog.dart';
 import 'package:groom_go/main.dart';
+import 'package:groom_go/onboarding_screen.dart';
 import 'package:groom_go/models.dart';
 import 'package:groom_go/theme.dart';
+import 'package:groom_go/validation.dart';
 import 'package:groom_go/widgets.dart';
 
 void main() {
@@ -16,7 +18,7 @@ void main() {
   testWidgets('GroomGo renders dashboard with navigation and branding',
       (WidgetTester tester) async {
     final state = AppState();
-    await tester.pumpWidget(GroomGoApp(state: state));
+    await tester.pumpWidget(GroomGoApp(state: state, showIntro: false));
     await tester.pumpAndSettle();
 
     expect(find.text('GroomGo'), findsWidgets);
@@ -35,7 +37,7 @@ void main() {
   testWidgets('Bottom navigation switches to all five sections',
       (WidgetTester tester) async {
     final state = AppState();
-    await tester.pumpWidget(GroomGoApp(state: state));
+    await tester.pumpWidget(GroomGoApp(state: state, showIntro: false));
     await tester.pumpAndSettle();
 
     final destinations = find.byType(NavigationDestination);
@@ -160,5 +162,162 @@ void main() {
     await tester.tap(find.text('View details'));
     await tester.tap(find.text('Settings'));
     expect(taps, 4);
+  });
+
+  test('Onboarding form validators enforce required rules', () {
+    expect(validateName(''), isNotNull);
+    expect(validateName('A'), isNotNull);
+    expect(validateName('Aarav Sharma'), isNull);
+    expect(validateEmail('not-an-email'), isNotNull);
+    expect(validateEmail('aarav@example.com'), isNull);
+    expect(validatePhone('123'), isNotNull);
+    expect(validatePhone('+91 98765 43210'), isNull);
+    expect(validatePassword('short'), isNotNull);
+    expect(validatePassword('strongpass'), isNull);
+    expect(validateConfirmPassword('strongpass', 'otherpass'), isNotNull);
+    expect(validateConfirmPassword('strongpass', 'strongpass'), isNull);
+    expect(displayNameFromEmail('aarav_sharma@example.com'), 'Aarav Sharma');
+  });
+
+  testWidgets('Splash leads through onboarding into welcome and saves progress',
+      (WidgetTester tester) async {
+    final state = AppState();
+    await tester.pumpWidget(GroomGoApp(state: state));
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Grooming comes to you'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    expect(state.hasSeenOnboarding, isFalse);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Follow every step'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Care made for their breed'), findsOneWidget);
+
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to GroomGo'), findsOneWidget);
+    expect(find.textContaining('Continue as'), findsWidgets);
+    expect(find.text('Create an account'), findsOneWidget);
+    expect(find.text('Continue as guest'), findsOneWidget);
+    expect(state.hasSeenOnboarding, isTrue);
+  });
+
+  testWidgets('Registration validates inputs and signs in a new user',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    final state = AppState();
+    await state.signOut();
+    await tester.pumpWidget(AppStateProvider(
+      state: state,
+      child: MaterialApp(
+        theme: GroomTheme.light(),
+        home: const AuthScreen(mode: AuthMode.register),
+      ),
+    ));
+
+    final submit = find.byType(GroomPrimaryButton);
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Please enter your full name.'), findsOneWidget);
+    expect(find.text('Please enter your email address.'), findsOneWidget);
+    expect(state.isSignedIn, isFalse);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Priya Nair');
+    await tester.enterText(find.byType(TextFormField).at(1), 'priya@example.com');
+    await tester.enterText(find.byType(TextFormField).at(2), '+91 98765 11111');
+    await tester.enterText(find.byType(TextFormField).at(3), 'petlover123');
+    await tester.enterText(find.byType(TextFormField).at(4), 'mismatch123');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Passwords do not match.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(4), 'petlover123');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Please accept the terms to create an account.'), findsOneWidget);
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(state.userName, 'Priya Nair');
+    expect(state.userEmail, 'priya@example.com');
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('Login rejects bad email and accepts valid credentials',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    final state = AppState();
+    await tester.pumpWidget(AppStateProvider(
+      state: state,
+      child: MaterialApp(
+        theme: GroomTheme.light(),
+        home: const AuthScreen(mode: AuthMode.login),
+      ),
+    ));
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'invalid-email');
+    await tester.enterText(find.byType(TextFormField).at(1), '123');
+    final submit = find.byType(GroomPrimaryButton);
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address.'), findsOneWidget);
+    expect(find.text('Password must be at least 6 characters.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'neha.verma@example.com');
+    await tester.enterText(find.byType(TextFormField).at(1), 'secret123');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    expect(state.userEmail, 'neha.verma@example.com');
+    expect(state.userName, 'Neha Verma');
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('Intro and auth screens render responsively on wide displays',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final state = AppState();
+    await tester.pumpWidget(AppStateProvider(
+      state: state,
+      child: MaterialApp(
+        theme: GroomTheme.light(),
+        home: const WelcomeScreen(),
+      ),
+    ));
+    expect(find.text('Welcome to GroomGo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(AppStateProvider(
+      state: state,
+      child: MaterialApp(
+        theme: GroomTheme.light(),
+        home: const AuthScreen(mode: AuthMode.register),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Join the GroomGo family'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
