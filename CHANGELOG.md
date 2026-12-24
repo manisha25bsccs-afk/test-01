@@ -4,6 +4,28 @@ All notable progression changes for this repository are recorded here.
 
 ---
 
+## [f34bd8d] - 2026-12-24 12:57:50 IST
+
+- **Progression**: `a16dbe4` --> `f34bd8d`
+- **Old Commit Hash**: `a16dbe4`
+- **New Commit Hash**: `f34bd8d`
+- **Timestamp (IST)**: `2026-12-24 12:57:50 IST`
+- **Commit Message**: `docs(plan): expand GroomGo plan with architecture and M1-M7 milestones`
+
+### Progression Summary
+- Expanded `IMPLEMENTATION_PLAN.md` with explicit architecture, feature inventory, data-model field tables and `lib/` folder structure.
+- Reorganised development into seven commit-ready milestones M1–M7 with per-milestone screenshot names and verification steps.
+- Documented the real 6-test pass baseline, analyze status, screenshot rules and open risks.
+- No application code, screenshots or build artifacts were changed in this checkpoint.
+
+### Keylogger Report
+- Latest log reviewed: `test-application/setup/keylogger/Windows/logs/2026-12-23__22-00-15.log` (last write 2026-12-23 22:42:50).
+- The log covers earlier setup activity and does not contain keystrokes tied to this documentation update.
+- Keylogger files remain local and ignored (`*.log`); no raw log content was added to the changelog.
+- No new log file was produced during this checkpoint.
+
+---
+
 ## [7a720cd] - 2026-12-24 12:53:07 IST
 
 - **Progression**: `b0b5eda` --> `7a720cd`
