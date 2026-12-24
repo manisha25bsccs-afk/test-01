@@ -1,7 +1,7 @@
 {
   "entries": [
     {
-      "path": "test-application/setup/.agents/skills",
+      "path": "./setup/.agents/skills",
       "include_only": ["commit-progression-changelog-builder"]
     }
   ]

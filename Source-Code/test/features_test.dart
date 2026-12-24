@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +9,7 @@ import 'package:groom_go/catalog.dart';
 import 'package:groom_go/local_db.dart';
 import 'package:groom_go/main.dart';
 import 'package:groom_go/models.dart';
+import 'package:groom_go/notification_service.dart';
 import 'package:groom_go/photos_screen.dart';
 import 'package:groom_go/schedule_screen.dart';
 
@@ -313,5 +316,151 @@ void main() {
     expect(find.text('Breed recommendations'), findsOneWidget);
     expect(find.text('Active recurring plans'), findsOneWidget);
     expect(find.textContaining('Shih Tzu'), findsOneWidget);
+  });
+
+  test('LocalDatabase migrates flat v1 SharedPreferences state to v2 collections',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      'groomgo_state_v1': jsonEncode({
+        'userName': 'Legacy Owner',
+        'darkMode': true,
+        'pets': [
+          {
+            'id': 'p_legacy',
+            'name': 'Mochi',
+            'animal': 'cat',
+            'breed': 'Persian',
+            'ageYears': 3,
+            'weightKg': 4.2,
+          },
+        ],
+        'bookings': [],
+      }),
+    });
+    final db = LocalDatabase();
+    await db.open();
+    final settings = db.readCollection('settings');
+    final pets = db.readCollection('pets');
+    expect(settings['userName'], 'Legacy Owner');
+    expect(settings['darkMode'], isTrue);
+    expect(settings['hasSeenOnboarding'], isFalse);
+    expect(settings['pushNotificationsEnabled'], isTrue);
+    expect(pets['0']['name'], 'Mochi');
+    expect(db.readCollection('photos'), isEmpty);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('groomgo_local_db_version'), LocalDatabase.schemaVersion);
+  });
+
+  test('LocalDatabase upgrades v1 schema document with missing collections',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      'groomgo_local_db_version': 1,
+      'groomgo_local_db_v2': jsonEncode({
+        'schemaVersion': 1,
+        'collections': {
+          'pets': {'p1': {'id': 'p1', 'name': 'Bella'}},
+        },
+      }),
+    });
+    final db = LocalDatabase();
+    await db.open();
+    expect(db.readCollection('pets')['p1']['name'], 'Bella');
+    for (final name in LocalDatabase.collections) {
+      expect(db.readCollection(name), isA<Map<String, dynamic>>(),
+          reason: 'Missing collection: $name');
+    }
+    expect(db.readCollection('settings')['remindersEnabled'], isTrue);
+  });
+
+  test('LocalDatabase quarantines corrupted data and stays usable', () async {
+    SharedPreferences.setMockInitialValues({
+      'groomgo_local_db_version': LocalDatabase.schemaVersion,
+      'groomgo_local_db_v2': '{corrupted json',
+    });
+    final db = LocalDatabase();
+    await db.open();
+    expect(db.isOpen, isTrue);
+    expect(db.readCollection('pets'), isEmpty);
+    await db.writeCollection('pets', {'p1': {'id': 'p1', 'name': 'Recovered'}});
+    expect(db.readCollection('pets')['p1']['name'], 'Recovered');
+
+    final reloaded = LocalDatabase();
+    await reloaded.open();
+    expect(reloaded.readCollection('pets')['p1']['name'], 'Recovered');
+  });
+
+  test('AppState supports pet/address CRUD, reschedule, cancel and reviews',
+      () async {
+    final state = AppState();
+    await state.load();
+    await state.setPackagePrice('basic-bath', 749);
+    expect(state.priceForPackage('basic-bath'), 749);
+    await state.resetPackagePrices();
+    expect(state.priceForPackage('basic-bath'), GroomCatalog.packageById('basic-bath').price);
+
+    const pet = Pet(
+      id: 'p_crud',
+      name: 'Nori',
+      animal: AnimalType.dog,
+      breed: 'Beagle',
+      ageYears: 2,
+      weightKg: 10.5,
+      gender: PetGender.female,
+      allergies: 'None known',
+    );
+    await state.addPet(pet);
+    expect(state.pets.any((p) => p.id == 'p_crud'), isTrue);
+    await state.updatePet(pet.copyWith(name: 'Nori Jr'));
+    expect(state.pets.firstWhere((p) => p.id == 'p_crud').name, 'Nori Jr');
+
+    await state.addAddress(const SavedAddress(
+      id: 'a_crud',
+      label: 'Studio',
+      house: '7',
+      street: 'Test Lane',
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      postalCode: '560001',
+    ));
+    expect(state.addresses.any((a) => a.id == 'a_crud'), isTrue);
+    await state.deleteAddress('a_crud');
+    expect(state.addresses.any((a) => a.id == 'a_crud'), isFalse);
+
+    final booking = state.bookings.firstWhere((b) => b.id == 'b1');
+    final rescheduled = booking.copyWith(
+      date: booking.date.add(const Duration(days: 1)),
+      timeSlot: '04:00 PM',
+    );
+    await state.updateBooking(rescheduled);
+    expect(state.bookings.firstWhere((b) => b.id == 'b1').timeSlot, '04:00 PM');
+    await state.updateBooking(
+      booking.copyWith(status: BookingStatus.cancelled),
+    );
+    expect(state.bookings.firstWhere((b) => b.id == 'b1').status,
+        BookingStatus.cancelled);
+
+    await state.addReview('b2', 'g1', 5, 'Gentle and punctual');
+    expect(state.bookings.firstWhere((b) => b.id == 'b2').rating, 5);
+    expect(state.bookings.firstWhere((b) => b.id == 'b2').review,
+        'Gentle and punctual');
+
+    final plan = state.schedules.first;
+    await state.toggleSchedulePause(plan.id);
+    expect(state.schedules.firstWhere((s) => s.id == plan.id).paused, isTrue);
+    await state.deleteSchedule(plan.id);
+    expect(state.schedules.any((s) => s.id == plan.id), isFalse);
+    await state.deletePet('p_crud');
+    expect(state.pets.any((p) => p.id == 'p_crud'), isFalse);
+  });
+
+  test('NotificationService initializes safely without throwing', () async {
+    await NotificationService.instance.init();
+    await NotificationService.instance.sync(
+      upcomingBookings: const [],
+      schedules: const [],
+      pets: const [],
+      enabled: false,
+    );
   });
 }
