@@ -5,6 +5,8 @@ import 'package:groom_go/app_state.dart';
 import 'package:groom_go/catalog.dart';
 import 'package:groom_go/main.dart';
 import 'package:groom_go/models.dart';
+import 'package:groom_go/theme.dart';
+import 'package:groom_go/widgets.dart';
 
 void main() {
   setUp(() {
@@ -92,5 +94,71 @@ void main() {
     expect(restored.name, 'Luna');
     expect(restored.animal, AnimalType.cat);
     expect(restored.breed, 'Persian');
+  });
+
+  test('Light and dark Material 3 themes expose brand tokens', () {
+    final light = GroomTheme.light();
+    final dark = GroomTheme.dark();
+
+    expect(light.useMaterial3, isTrue);
+    expect(dark.useMaterial3, isTrue);
+    expect(light.brightness, Brightness.light);
+    expect(dark.brightness, Brightness.dark);
+    expect(light.colorScheme.primary, GroomColors.mintDeep);
+    expect(light.extension<GroomBrandTheme>(), GroomBrandTheme.light);
+    expect(dark.extension<GroomBrandTheme>(), GroomBrandTheme.dark);
+    expect(
+      GroomBrandTheme.light.lerp(GroomBrandTheme.dark, 0.5).bannerInk,
+      isA<Color>(),
+    );
+  });
+
+  testWidgets('Reusable design-system components render and respond to taps',
+      (WidgetTester tester) async {
+    var taps = 0;
+    await tester.pumpWidget(MaterialApp(
+      theme: GroomTheme.light(),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              GroomCard(
+                onTap: () => taps++,
+                child: const Text('Card content'),
+              ),
+              GroomPrimaryButton(
+                label: 'Book now',
+                icon: Icons.pets,
+                onPressed: () => taps++,
+              ),
+              GroomSecondaryButton(
+                label: 'View details',
+                onPressed: () => taps++,
+              ),
+              GroomTextField(hintText: 'Pet name', prefixIcon: Icons.pets),
+              GroomPill(label: 'Mint', icon: Icons.spa),
+              GroomNavTile(
+                icon: Icons.settings,
+                title: 'Settings',
+                onTap: () => taps++,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ));
+
+    expect(find.text('Card content'), findsOneWidget);
+    expect(find.text('Book now'), findsOneWidget);
+    expect(find.text('View details'), findsOneWidget);
+    expect(find.text('Pet name'), findsOneWidget);
+    expect(find.text('Mint'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+
+    await tester.tap(find.text('Card content'));
+    await tester.tap(find.text('Book now'));
+    await tester.tap(find.text('View details'));
+    await tester.tap(find.text('Settings'));
+    expect(taps, 4);
   });
 }

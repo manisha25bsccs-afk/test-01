@@ -12,11 +12,7 @@ class GroomLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [GroomColors.mint, Color(0xFF3FA98C)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: GroomColors.logoGradient,
         borderRadius: BorderRadius.circular(size * 0.32),
         boxShadow: [
           BoxShadow(
@@ -186,6 +182,258 @@ class EmptyState extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Reusable elevated surface card with consistent GroomGo padding and radius.
+class GroomCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final VoidCallback? onTap;
+  final Color? backgroundColor;
+  final BoxBorder? border;
+  final bool showShadow;
+
+  const GroomCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(GroomSpacing.md),
+    this.onTap,
+    this.backgroundColor,
+    this.border,
+    this.showShadow = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = groomBrandOf(context);
+    final cardShape = Theme.of(context).cardTheme.shape;
+    final cardBorder = cardShape is RoundedRectangleBorder
+        ? Border.all(
+            color: cardShape.side.color,
+            width: cardShape.side.width,
+          )
+        : null;
+    final card = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: backgroundColor ?? Theme.of(context).cardTheme.color,
+        borderRadius: BorderRadius.circular(GroomSpacing.cardRadius),
+        border: border ?? cardBorder,
+        boxShadow: showShadow ? brand.cardShadow : null,
+      ),
+      child: child,
+    );
+    if (onTap == null) return card;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(GroomSpacing.cardRadius),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(GroomSpacing.cardRadius),
+        child: card,
+      ),
+    );
+  }
+}
+
+/// Reusable primary call-to-action button.
+class GroomPrimaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool expanded;
+  final bool loading;
+
+  const GroomPrimaryButton({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.expanded = true,
+    this.loading = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final child = loading
+        ? const SizedBox(
+            height: 20,
+            width: 20,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          )
+        : Text(label);
+    final button = icon == null
+        ? FilledButton(onPressed: loading ? null : onPressed, child: child)
+        : FilledButton.icon(
+            onPressed: loading ? null : onPressed,
+            icon: Icon(icon, size: 18),
+            label: child,
+          );
+    return expanded ? SizedBox(width: double.infinity, child: button) : button;
+  }
+}
+
+/// Reusable secondary/outlined button.
+class GroomSecondaryButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool expanded;
+
+  const GroomSecondaryButton({
+    super.key,
+    required this.label,
+    this.onPressed,
+    this.icon,
+    this.expanded = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final button = icon == null
+        ? OutlinedButton(onPressed: onPressed, child: Text(label))
+        : OutlinedButton.icon(
+            onPressed: onPressed,
+            icon: Icon(icon, size: 18),
+            label: Text(label),
+          );
+    return expanded ? SizedBox(width: double.infinity, child: button) : button;
+  }
+}
+
+/// Reusable themed text input.
+class GroomTextField extends StatelessWidget {
+  final TextEditingController? controller;
+  final String? label;
+  final String? hintText;
+  final IconData? prefixIcon;
+  final bool obscureText;
+  final bool readOnly;
+  final int maxLines;
+  final TextInputType keyboardType;
+  final ValueChanged<String>? onChanged;
+  final String? Function(String?)? validator;
+
+  const GroomTextField({
+    super.key,
+    this.controller,
+    this.label,
+    this.hintText,
+    this.prefixIcon,
+    this.obscureText = false,
+    this.readOnly = false,
+    this.maxLines = 1,
+    this.keyboardType = TextInputType.text,
+    this.onChanged,
+    this.validator,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      obscureText: obscureText,
+      readOnly: readOnly,
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      onChanged: onChanged,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hintText,
+        prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
+      ),
+    );
+  }
+}
+
+/// Reusable brand pill for category labels and badges.
+class GroomPill extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final Color? color;
+
+  const GroomPill({
+    super.key,
+    required this.label,
+    this.icon,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final accent = color ?? cs.primary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(GroomSpacing.pillRadius),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: accent),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: accent,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reusable navigation row for settings/profile lists.
+class GroomNavTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  const GroomNavTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      onTap: onTap,
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: cs.primaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, size: 19, color: cs.onPrimaryContainer),
+      ),
+      title: Text(title, style: Theme.of(context).textTheme.titleSmall),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+      trailing: trailing ??
+          (onTap == null ? null : const Icon(Icons.chevron_right, size: 20)),
     );
   }
 }
