@@ -92,8 +92,14 @@ class HomeScreen extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.35),
                   shape: BoxShape.circle,
                 ),
-                child: const Center(
-                  child: Text('🐾', style: TextStyle(fontSize: 42)),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Image.asset(
+                    'assets/images/groomgo_logo.png',
+                    width: 66,
+                    height: 66,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
             ],

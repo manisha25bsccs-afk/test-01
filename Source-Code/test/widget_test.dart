@@ -21,6 +21,13 @@ void main() {
     expect(find.text('Grooming services'), findsOneWidget);
     expect(find.text('Book a grooming'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Image && w.image is AssetImage &&
+            (w.image as AssetImage).assetName == 'assets/images/groomgo_logo.png',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Bottom navigation switches to all five sections',
