@@ -4,6 +4,28 @@ All notable progression changes for this repository are recorded here.
 
 ---
 
+## [0be2f62] - 2026-12-24 13:45:08 IST
+
+- **Progression**: `4a8629f` --> `0be2f62`
+- **Old Commit Hash**: `4a8629f`
+- **New Commit Hash**: `0be2f62`
+- **Timestamp (IST)**: `2026-12-24 13:45:08 IST`
+- **Commit Message**: `feat(onboarding): add splash, onboarding, welcome and validated auth screens`
+
+### Progression Summary
+- Added `lib/onboarding_screen.dart` with branded animated `SplashScreen`, 3-page `PageView` `OnboardingScreen` (skip/next/get started), `WelcomeScreen` (sign in, register, guest) and responsive `AuthScreen` (login/register).
+- Added `lib/validation.dart` with pure name/email/phone/password/confirm validators; `GroomTextField` gained `suffix` and `textInputAction`; `AppState` persists `hasSeenOnboarding`; profile auth now opens the shared full-screen `AuthScreen`.
+- Verified with `flutter analyze` (0 errors/0 warnings), `flutter test` (13 passed, incl. splash flow, form validation, registration/login and wide-layout tests) and `flutter build web --release`.
+- Captured genuine first-launch screenshot `assets/screenshots/02-onboarding.png` (430x932, Chrome headless against release web build); no APK/AAB or secrets staged.
+
+### Keylogger Report
+- Latest log reviewed: `test-application/setup/keylogger/Windows/logs/2026-12-23__22-00-15.log` (last write 2026-12-23 22:42:50).
+- The log predates this onboarding commit and contains no keystrokes matching the new Dart screens or validators.
+- Keylogger logs remain local and ignored (`*.log`); no raw log content was included in this entry.
+- No newer log file was present at this checkpoint.
+
+---
+
 ## [7265959] - 2026-12-24 13:19:08 IST
 
 - **Progression**: `8309537` --> `7265959`
