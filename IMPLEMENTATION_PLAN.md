@@ -107,6 +107,7 @@ test/
 - **Package ID:** `com.groomgo.app` (`Source-Code/android/app/build.gradle.kts`).
 - **Offline storage:** versioned JSON document store `LocalDatabase` (`schemaVersion = 2`, key `groomgo_local_db_v2`, v1 migration, serialized writes, corrupted-data quarantine) over `shared_preferences`.
 - **Packages:** five configurable named packages (`basic-bath`, `full-grooming`, `nail-care`, `tick-treatment`, `premium-spa`) with legacy aliases.
-- **Verification:** `flutter test` 28 passed; `flutter analyze` 0 errors/0 warnings + 18 info-level Flutter 3.50 deprecations; `flutter build web --release --no-wasm-dry-run` succeeded; `flutter build apk --release` and `flutter build appbundle --release` blocked by missing Android SDK (and local JDK 8 vs required JDK 17).
+- **Android build:** `compileSdk = 37`, core library desugaring enabled (`desugar_jdk_libs:2.1.5`), Android SDK at `%LOCALAPPDATA%\Android\Sdk`, Flutter uses Android Studio JBR (JDK 25) for Gradle/AGP lint.
+- **Verification:** `flutter test` 28 passed; `flutter analyze` 0 errors/0 warnings + 18 info-level Flutter 3.50 deprecations; `flutter build web --release --no-wasm-dry-run` succeeded; `flutter build apk --release` (`app-release.apk`, 51.6MB, `apksigner verify` passed) and `flutter build appbundle --release` (`app-release.aab`, 51.1MB) succeeded; `flutter doctor -v` reports `[√] Android toolchain`.
 - **Screenshots:** nine genuine web screenshots in `assets/screenshots/01-home.png` … `09-welcome.png`; details in root `README.md`.
 

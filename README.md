@@ -46,7 +46,7 @@ flutter build apk --release
 flutter build appbundle --release
 ```
 
-These require a configured Android SDK (`ANDROID_HOME` / `flutter config --android-sdk`). On this machine the Android SDK is not installed (`flutter doctor`: `[X] Unable to locate Android SDK`), so APK/AAB builds and device installation could not be verified. No APK/AAB artifact is bundled or claimed as verified.
+These require a configured Android SDK (`ANDROID_HOME` / `flutter config --android-sdk`) and are verified on this machine. Release builds use the debug signing config as a fallback, so they are suitable for local testing but **not** for Play Store distribution. No APK/AAB binary is committed.
 
 ## Verification (2026-12-24, real command output)
 
@@ -54,44 +54,34 @@ These require a configured Android SDK (`ANDROID_HOME` / `flutter config --andro
 - `flutter analyze` → 0 errors, 0 warnings; 18 info-level Flutter 3.50 `package:flutter/material.dart` deprecation notices (exit code 1 due to infos).
 - `flutter test` → `00:22 +28: All tests passed!` (dashboard/navigation, catalog/prices/aliases, breed advice, pet/photo models, offline persistence across restarts, v1→v2 `LocalDatabase` migration, corrupted-data quarantine, pet/address CRUD, reschedule/cancel/reviews, tracking stages, reminder deduplication, booking validation/confirmation, photo gallery, schedule screen, notification init, onboarding and auth flows).
 - `flutter build web --release --no-wasm-dry-run` → `√ Built build\web` (6.8s incremental after the earlier full 106.0s build); serving `build/web` returned `HTTP 200` with `<title>GroomGo</title>`.
-- `flutter build apk --release` / `flutter build appbundle --release` → failed: `[!] No Android SDK found. Try setting the ANDROID_HOME environment variable.` (exit code 1).
+- `flutter build apk --release` → `√ Built build\app\outputs\flutter-apk\app-release.apk (51.6MB)`; `apksigner verify` passed (debug signer), `aapt dump badging` confirmed `com.groomgo.app`, `application-label:'GroomGo'`, `minSdk 24`, `targetSdk 36`, `compileSdk 37`, `POST_NOTIFICATIONS`, ABIs `arm64-v8a`, `armeabi-v7a`, `x86_64`.
+- `flutter build appbundle --release` → `√ Built build\app\outputs\bundle\release\app-release.aab (51.1MB)`.
+- `flutter doctor -v` → `[√] Flutter 3.50.4 / Dart 3.14.4`, `[√] Windows`, `[√] Android toolchain (SDK 36.0.0, JBR 25.0.4.1, all licences accepted)`, `[√] Chrome`, `[√] Connected device (3 available)`; `[X] Visual Studio` (Windows desktop only, not needed for Android/web).
 
-## Android SDK setup & APK generation (step by step)
+## Android SDK setup & APK generation (completed on this machine)
 
-Two local prerequisites are currently missing: **Android SDK** (`flutter doctor`: `[X] Unable to locate Android SDK`) and **JDK 17** (`java -version` currently reports `1.8.0_421`, while `android/app/build.gradle.kts` requires `JavaVersion.VERSION_17`).
-
-1. **Install JDK 17** — download Eclipse Temurin / Microsoft Build of OpenJDK 17 (Windows x64 MSI), install to e.g. `C:\Program Files\Eclipse Adoptium\jdk-17.0.17.10-hotspot`. Set user env var `JAVA_HOME` to that folder and prepend `%JAVA_HOME%\bin` to `PATH`; reopen PowerShell and confirm `java -version` starts with `17.` and `keytool` resolves.
-2. **Install Android Studio** — download from <https://developer.android.com/studio> and run the installer (default SDK location `%LOCALAPPDATA%\Android\Sdk`).
-3. **Install SDK components** — open Android Studio → **More Tools → SDK Manager**:
-   - *SDK Platforms*: check the latest Android API (API 35/36; Flutter resolves exact `compileSdk`/`targetSdk` automatically).
-   - *SDK Tools*: check **Android SDK Build-Tools**, **Android SDK Platform-Tools**, **Android SDK Command-line Tools**, and **NDK (Side by side)** (Flutter resolves `ndkVersion`), then click **Apply** and accept licences.
-4. **Point Flutter at the SDK** (adjust path if you chose a custom location):
+1. **JDK 17 installed** — Eclipse Temurin `17.0.21.1+2` at `C:\Users\Dell\AppData\Local\Programs\Eclipse Adoptium\jdk-17.0.21.1+2`; `JAVA_HOME` and System `PATH` configured (JDK 17 `bin` ahead of the old Oracle Java 8 entries). `keytool` resolves.
+2. **Android SDK installed** via Google `cmdline-tools` (no Android Studio GUI needed) at `%LOCALAPPDATA%\Android\Sdk` with `platform-tools 37.0.3`, `platforms;android-36`, `platforms;android-37.0`, `build-tools;36.0.0`, `ndk;28.2.13676358`, `cmake;3.22.1`; all licences accepted (`flutter doctor --android-licenses`).
+3. **Flutter configured**:
    ```powershell
    flutter config --android-sdk "$env:LOCALAPPDATA\Android\Sdk"
+   flutter config --jdk-dir="C:\Program Files\Android\Android Studio\jbr"
    ```
-   Optionally also set user env var `ANDROID_HOME` to the same path and add `%ANDROID_HOME%\platform-tools` to `PATH` so `adb` works in any shell.
-5. **Accept Android licences and verify**:
-   ```powershell
-   flutter doctor --android-licenses
-   flutter doctor -v
-   ```
-   Expect `[√] Android toolchain - develop for Android devices`.
-6. **Connect a device (optional for building, required for install)** — enable Developer Options → USB Debugging on an Android phone, connect via USB and accept the RSA prompt (`adb devices`), or create an emulator in Android Studio → Device Manager.
-7. **Generate the release APK**:
+   Android Studio's JBR (OpenJDK 25.0.4.1) is used for Gradle because AGP 9 lint calls `List.removeLast()` (Java 21+ API) and crashes under JDK 17. Optionally set `ANDROID_HOME` to the SDK path and add `%ANDROID_HOME%\platform-tools` to `PATH` for `adb`.
+4. **Gradle config** (`Source-Code/android/app/build.gradle.kts`): `compileSdk = 37` (required by `flutter_local_notifications 23.2.0` and `androidx.core 1.19.0`), `isCoreLibraryDesugaringEnabled = true`, and `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")`; `sourceCompatibility`/`targetCompatibility`/Kotlin `jvmTarget` remain Java 17.
+5. **Build the release APK**:
    ```powershell
    cd Source-Code
    flutter pub get
    flutter build apk --release
    ```
-   Output: `Source-Code\build\app\outputs\flutter-apk\app-release.apk`. As currently configured (`android/app/build.gradle.kts`), release uses the debug signing config as a fallback, so it is suitable for local testing but **not** for Play Store distribution.
-8. **Sign properly for distribution (recommended before store upload)**:
-   ```powershell
-   keytool -genkey -v -keystore "$env:LOCALAPPDATA\Android\groomgo-release.jks" -alias groomgo -keyalg RSA -keysize 2048 -validity 10000
-   ```
-   Create `Source-Code\android\keystore.properties` (never commit it) with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`, then replace the release `signingConfig` in `android/app/build.gradle.kts` to load that properties file and call `flutter build appbundle --release` (AAB) / `flutter build apk --release`. Add both the `.jks` and `keystore.properties` to `.gitignore` first.
-9. **Copy the verified APK** into `apk/` (template contract) only after confirming its size and installing it on a device; do not commit binaries without approval.
+   Output: `Source-Code\build\app\outputs\flutter-apk\app-release.apk`.
 
-Remaining steps required for APK generation: **1–4 and 7** (JDK 17 + SDK install/config + build); **5–6** verify and test on device; **8–9** only if a store-signed APK/AAB is required.
+### Remaining optional steps (device install / store distribution)
+
+- **Install on a device** — enable Developer Options → USB Debugging on an Android phone, connect via USB and accept the RSA prompt (`adb devices`), or start an emulator; then `flutter install` or `adb install -r build\app\outputs\flutter-apk\app-release.apk`.
+- **Sign properly for Play Store** — generate a keystore with `keytool -genkey -v -keystore "$env:LOCALAPPDATA\Android\groomgo-release.jks" -alias groomgo -keyalg RSA -keysize 2048 -validity 10000`, add ignored `Source-Code\android\keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and wire `signingConfigs.release` in `build.gradle.kts`; then run `flutter build appbundle --release`. Never commit the `.jks` or properties file.
+- **Copy the verified APK** into `apk/` (template contract) only after confirming it installs; do not commit binaries without approval.
 
 ## Genuine screenshots
 
