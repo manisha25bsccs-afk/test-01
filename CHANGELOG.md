@@ -4,6 +4,28 @@ All notable progression changes for this repository are recorded here.
 
 ---
 
+## [e8b28c9] - 2026-12-24 14:21:21 IST
+
+- **Progression**: `0be2f62` --> `d3b0eca` --> `e8b28c9`
+- **Old Commit Hash**: `d3b0eca`
+- **New Commit Hash**: `e8b28c9`
+- **Timestamp (IST)**: `2026-12-24 14:21:21 IST`
+- **Commit Message**: `feat(app): implement dashboard, pet care, bookings, photos and recurring schedules`
+
+### Progression Summary
+- Added exact five-tab navigation (Home, Bookings, My Pets, Schedule, Profile), dashboard pet cards, promotions, quick actions and sample groomer portraits in `lib/main.dart` and `lib/home_screen.dart`.
+- Expanded `lib/models.dart` and `lib/catalog.dart` with five named packages, configurable prices, pet gender/photos/preferences/allergies/instructions, sample groomers and legacy package aliases; added pet CRUD, details, breed advice and history in `lib/pets_screen.dart`.
+- Built validated multi-step booking flow, confirmation, booking details/cancellation/rescheduling, clearly labelled demo arrival map (`lib/arrival_tracking.dart`) and before/after photo gallery, comparison and offline upload (`lib/photos_screen.dart`).
+- Added recurring breed-based schedules, local notifications (`lib/notification_service.dart`), profile editing/settings and versioned offline `LocalDatabase`; verified `flutter analyze` 0 errors/0 warnings and `flutter test` 23 passed.
+
+### Keylogger Report
+- Latest log reviewed: `test-application/setup/keylogger/Windows/logs/2026-12-23__22-00-15.log` (last write 2026-12-23 22:42:50).
+- The log is unchanged and predates this feature commit; no keystrokes match the new screens, database, notifications or generated portrait assets.
+- Keylogger logs remain local and ignored (`*.log`); no raw log content was included in this entry.
+- No newer log file was present at this checkpoint.
+
+---
+
 ## [0be2f62] - 2026-12-24 13:45:08 IST
 
 - **Progression**: `4a8629f` --> `0be2f62`
