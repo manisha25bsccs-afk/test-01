@@ -4,6 +4,28 @@ All notable progression changes for this repository are recorded here.
 
 ---
 
+## [95756a2] - 2026-12-24 14:45:37 IST
+
+- **Progression**: `d3b0eca` --> `62488cd` --> `95756a2`
+- **Old Commit Hash**: `62488cd`
+- **New Commit Hash**: `95756a2`
+- **Timestamp (IST)**: `2026-12-24 14:45:37 IST`
+- **Commit Message**: `docs(qa): finalize integration, polish, screenshots and release verification`
+
+### Progression Summary
+- Added root `README.md` documenting exact five-tab navigation, five configurable packages, offline-first demo boundaries, setup commands, verified results and genuine screenshot index; appended delivered-state section to `IMPLEMENTATION_PLAN.md`.
+- Added `POST_NOTIFICATIONS` permission to `android/app/src/main/AndroidManifest.xml` and switched scheduled reminders to `inexactAllowWhileIdle` so Android local alerts work without restricted exact-alarm permission; removed unused test import.
+- Captured nine genuine 430×900 screenshots from the release web build (`assets/screenshots/01-home.png` … `09-welcome.png`) covering all tabs, tracking demo map and before/after gallery.
+- Verified `flutter pub get`, `flutter analyze` (0 errors/0 warnings; 18 info deprecations), `flutter test` (`00:20 +23: All tests passed!`), `flutter build web --release --no-wasm-dry-run` (`√ Built build\web`), HTTP 200 and `flutter doctor -v`; APK/AAB builds blocked by missing Android SDK.
+
+### Keylogger Report
+- Latest log reviewed: `test-application/setup/keylogger/Windows/logs/2026-12-23__22-00-15.log` (last write 2026-12-23 22:42:50).
+- The log is unchanged and predates this QA commit; no keystrokes match the README, manifest, notification mode or screenshot captures.
+- Keylogger logs remain local and ignored (`*.log`); no raw log content was included in this entry.
+- No newer log file was present at this checkpoint.
+
+---
+
 ## [e8b28c9] - 2026-12-24 14:21:21 IST
 
 - **Progression**: `0be2f62` --> `d3b0eca` --> `e8b28c9`
