@@ -98,3 +98,15 @@ test/
 
 ---
 **Approval requested:** Review this M1–M7 plan and approve before further application code changes.
+
+---
+
+## 11. Delivered State (2026-12-24, supersedes earlier plan details)
+
+- **Navigation:** exact five tabs — Home, Bookings, My Pets, Schedule, Profile. Services catalogue, breed guide and sample groomer portraits are reachable as routes/sheets from Home and Profile.
+- **Package ID:** `com.groomgo.app` (`Source-Code/android/app/build.gradle.kts`).
+- **Offline storage:** versioned JSON document store `LocalDatabase` (`schemaVersion = 2`, key `groomgo_local_db_v2`, v1 migration, serialized writes, corrupted-data quarantine) over `shared_preferences`.
+- **Packages:** five configurable named packages (`basic-bath`, `full-grooming`, `nail-care`, `tick-treatment`, `premium-spa`) with legacy aliases.
+- **Verification:** `flutter test` 23 passed; `flutter analyze` 0 errors/0 warnings + 18 info-level Flutter 3.50 deprecations; `flutter build web --release --no-wasm-dry-run` succeeded; `flutter build apk --release` and `flutter build appbundle --release` blocked by missing Android SDK.
+- **Screenshots:** nine genuine web screenshots in `assets/screenshots/01-home.png` … `09-welcome.png`; details in root `README.md`.
+

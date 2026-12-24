@@ -87,7 +87,7 @@ class NotificationService {
                 '${petName(b.petId)}’s ${GroomCatalog.packageById(b.packageId).name} at ${b.timeSlot}',
             scheduledDate: scheduled(when),
             notificationDetails: details,
-            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }
       }
@@ -102,7 +102,7 @@ class NotificationService {
                 '${petName(s.petId)}’s ${s.frequency.toLowerCase()} session is coming up.',
             scheduledDate: scheduled(when),
             notificationDetails: details,
-            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }
       }
